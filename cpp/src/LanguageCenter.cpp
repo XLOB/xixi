@@ -771,6 +771,34 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
         return "（不知道）";
     }
 
+    // —— 填空（什么）：反思回路 ——
+    //   生成候选（主语的因果出边，按强度排）→ 逐个判（含不含问题动词）→ 挑通过的
+    if (qw == "什么") {
+        std::string subj = toks.empty() ? std::string() : toks.front();
+        if (subj == qw) subj.clear();
+        const std::string verb = (qi > 0) ? toks[qi - 1] : std::string();   // 问词前 = 动词
+        if (!subj.empty()) {
+            const auto& ce = brain_.causal();
+            const auto it = ce.find(subj);
+            if (it != ce.end()) {
+                std::vector<std::pair<std::string, double>> cands(it->second.begin(), it->second.end());
+                std::sort(cands.begin(), cands.end(),
+                          [](const auto& a, const auto& b) { return a.second > b.second; });
+                for (const auto& [to, w] : cands) {
+                    if (w < 1.5) continue;
+                    // 反思：候选里得含问题里的动词（吃/爱），否则是噪声边
+                    if (!verb.empty() && to.find(verb) == std::string::npos) {
+                        push("反思：弃「" + to + "」（与「" + verb + "」无关）");
+                        continue;
+                    }
+                    push("反思：挑「" + to + "」");
+                    if (selfRef) return "我" + to;
+                    return subj + to;
+                }
+            }
+        }
+    }
+
     std::string anchor = qi > 0 ? toks[qi - 1]
                          : (qi + 1 < toks.size() ? toks[qi + 1] : std::string());
     const std::string subject = (qi > 0 && toks[0] != qw) ? toks[0] : std::string();
