@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 XLOB
+// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -58,6 +58,15 @@ public:
     Tone parseTone(const std::string& s) const;
     // 句子类型（语文的句子分类）：陈述 / 疑问 / 反问 / 感叹 / 祈使
     std::string sentenceType(const std::string& s) const;
+
+    // ---- 句层评分树：主干（谁在干什么）+ 枝叶（定/状/补）+ 句类，每项 ✓/✗ ----
+    struct ScoreNode {
+        std::string name;                  // 判据名
+        bool ok = true;
+        std::string detail;                // 为什么 ✓/✗
+        std::vector<ScoreNode> children;   // 可再分层（树是长的）
+    };
+    ScoreNode scoreSentence(const std::string& s) const;
 
     // 上下文联系器（栈 + 队列）：多轮记忆 / 代词消解
     ContextLinker& context() { return context_; }

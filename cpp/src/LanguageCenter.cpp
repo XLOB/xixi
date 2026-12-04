@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 XLOB
+// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -398,6 +398,89 @@ std::string LanguageCenter::writeByGenre(const std::string& genre, const std::st
     const auto it = genres_.find(genre);
     if (it == genres_.end()) return "（不知道这个体裁）";
     return renderStory(brain_.story(topic, static_cast<int>(it->second.size())), it->second);
+}
+
+// 句层评分树：主干（谁在干什么）+ 枝叶（定/状/补）+ 句类，逐项 ✓/✗
+LanguageCenter::ScoreNode LanguageCenter::scoreSentence(const std::string& s) const {
+    ScoreNode root{"句子", true, s};
+    auto ch = charsOf(cleanStr(s));
+    while (!ch.empty() && (ch.back() == "。" || ch.back() == "！" || ch.back() == "？"))
+        ch.pop_back();                       // 去掉句末标点（它是标点，不是成分）
+    const Tone tone = parseTone(s);
+
+    // ---- 主干：谁在干什么 ----
+    ScoreNode trunk{"主干（谁在干什么）"};
+
+    // 谓语：动词表里的动词；优先"不在句首"的（句首那个往往是主语被误标）
+    auto pickVerb = [&](bool preferMid) {
+        std::string hit;
+        std::size_t pos = ch.size();
+        for (std::size_t i = 0; i < ch.size(); ++i) {
+            if (i + 1 < ch.size() && brain_.verbWords().count(ch[i] + ch[i + 1])) {
+                if (!preferMid || i > 0) { hit = ch[i] + ch[i + 1]; pos = i; break; }
+            } else if (brain_.verbWords().count(ch[i])) {
+                if (!preferMid || i > 0) { hit = ch[i]; pos = i; break; }
+            }
+        }
+        return std::make_pair(hit, pos);
+    };
+    auto [verb, vi] = pickVerb(true);        // 先找句中动词
+    if (verb.empty()) std::tie(verb, vi) = pickVerb(false);   // 再放句首动词
+    trunk.children.push_back({"谓语", !verb.empty(),
+                              verb.empty() ? "找不到动词" : "动词：" + verb});
+
+    // 主语：动词前第一个"非动词、非虚词"的词
+    std::string subj;
+    for (std::size_t i = 0; i < vi; ++i) {
+        if (ch[i] == "在" || ch[i] == "的" || ch[i] == "地" || ch[i] == "得") continue;
+        subj = ch[i];
+        if (i + 1 < vi && ch[i + 1] != "的" && ch[i + 1] != "地") subj += ch[i + 1];
+        break;
+    }
+    trunk.children.push_back({"主语", !subj.empty(),
+                              subj.empty() ? "动词前找不到主语" : "主语：" + subj});
+
+    // 宾语：动词后有没有词；动词在动宾表里 = 及物，缺宾语就是 ✗
+    std::string obj;
+    const std::size_t oi = verb.empty() ? ch.size() : vi + verb.size() / 3;
+    if (!verb.empty() && oi < ch.size()) {
+        obj = ch[oi];
+        if (oi + 1 < ch.size()) obj += ch[oi + 1];
+    }
+    const bool transitive = !verb.empty() && brain_.objectPairs().count(verb);
+    trunk.children.push_back({"宾语", transitive ? !obj.empty() : obj.empty(),
+                              transitive ? (obj.empty() ? "及物动词缺宾语" : "宾语：" + obj)
+                                         : (obj.empty() ? "不及物，不需要" : "宾语：" + obj)});
+
+    // ---- 枝叶：定/状/补（没有不等于错；有则粗查位置：标记不能在句首句尾）----
+    ScoreNode leaf{"枝叶（修饰）"};
+    auto leafItem = [&](const std::string& name, const std::string& marker) {
+        const std::size_t pos = s.find(marker);
+        if (pos == std::string::npos)
+            return ScoreNode{name, true, "无（可选，不算错）"};
+        bool ok = pos > 0 && pos + 3 < s.size();
+        return ScoreNode{name, ok, ok ? "位置看起来对" : "位置可疑（句首或句尾）"};
+    };
+    leaf.children.push_back(leafItem("定语(的)", "的"));
+    leaf.children.push_back(leafItem("状语(地)", "地"));
+    leaf.children.push_back(leafItem("补语(得)", "得"));
+
+    // ---- 句类与标点一致 ----
+    ScoreNode toneNode{"句类·标点", true, sentenceType(s)};
+    const std::string ty = sentenceType(s);
+    toneNode.detail = ty;
+    if (ty == "疑问句" || ty == "反问句") {
+        toneNode.ok = s.find("？") != std::string::npos || s.find("?") != std::string::npos;
+        if (!toneNode.ok) toneNode.detail = ty + "，却没用问号";
+    } else if (ty == "感叹句") {
+        toneNode.ok = s.find("！") != std::string::npos || s.find("!") != std::string::npos;
+        if (!toneNode.ok) toneNode.detail = "感叹句，却没用感叹号";
+    }
+
+    root.children.push_back(trunk);
+    root.children.push_back(leaf);
+    root.children.push_back(toneNode);
+    return root;
 }
 
 std::string LanguageCenter::wordClass(const std::string& w) const {
