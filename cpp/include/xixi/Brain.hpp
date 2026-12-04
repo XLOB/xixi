@@ -94,6 +94,11 @@ public:
                              std::unordered_map<std::string, double>>& narrative() const {
         return narrative_;
     }
+    // 词性（A形容词 / Y状语 / V动词 / B补语）——扩写的定/状/补槽用
+    const std::unordered_set<std::string>& adjWords() const { return adjWords_; }
+    const std::unordered_set<std::string>& advWords() const { return advWords_; }
+    const std::unordered_set<std::string>& verbWords() const { return verbWords_; }
+    const std::unordered_set<std::string>& resultWords() const { return resultWords_; }
 
 private:
     std::string nextStep(const std::string& cur,
@@ -102,6 +107,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, double>> pmi_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> causal_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> narrative_;  // 叙事弧
+    std::unordered_set<std::string> adjWords_, advWords_, verbWords_, resultWords_;  // 词性
     std::unordered_map<std::string, std::unordered_map<std::string, double>> ledger_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> raw_;
     std::unordered_map<std::string, double> freq_;

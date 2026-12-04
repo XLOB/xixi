@@ -295,6 +295,10 @@ void Brain::load(const std::string& path) {
         else if (kind == "N") narrative_[a][b] = w;   // 叙事弧（写长篇）
         else if (kind == "L") ledger_[a][b] = w;
         else if (kind == "F") freq_[a] = w;
+        else if (kind == "A") adjWords_.insert(a);       // 形容词
+        else if (kind == "Y") advWords_.insert(a);       // 状语
+        else if (kind == "V") verbWords_.insert(a);      // 动词
+        else if (kind == "B") resultWords_.insert(a);    // 补语
     }
 }
 
@@ -309,6 +313,10 @@ void Brain::loadBin(const std::string& path) {
             else if (t == 'N') narrative_[e.a][e.b] = e.value;   // 叙事弧
             else if (t == 'L') ledger_[e.a][e.b] = e.value;
             else if (t == 'F') freq_[e.a] = e.value;
+            else if (t == 'A') adjWords_.insert(e.a);
+            else if (t == 'Y') advWords_.insert(e.a);
+            else if (t == 'V') verbWords_.insert(e.a);
+            else if (t == 'B') resultWords_.insert(e.a);
         }
     }
     const auto it = bin.sections.find('E');

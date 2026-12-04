@@ -226,23 +226,53 @@ std::string LanguageCenter::expand(const std::string& topic, int level) {
     const Vector base = speakVector(topic);
     if (!base.valid()) return "（不知道）";
 
-    std::string subj = base.from, via = base.via, obj = base.to;
+    std::string subj = base.from;
+    std::string po = base.to;                  // 谓语+宾语（分词常粘在一起）
 
-    // L3：宾语具体化 —— 在词表里找一个"包含宾语、更具体"的词
-    if (level >= 3 && !obj.empty()) {
-        std::string best;
-        for (const auto& w : vocab_) {
-            if (w.size() <= obj.size()) continue;
-            if (w.find(obj) == std::string::npos) continue;
-            if (best.empty() || w.size() < best.size()) best = w;   // 取最短的具体化
+    // 拆 谓语 / 宾语：po 的最长动词前缀是谓语，剩下的是宾语
+    std::string verb, obj = po;
+    const auto& verbs = brain_.verbWords();
+    std::size_t bl = 0;
+    for (const auto& v : verbs)
+        if (v.size() < po.size() && po.compare(0, v.size(), v) == 0 && v.size() > bl) bl = v.size();
+    if (bl) { verb = po.substr(0, bl); obj = po.substr(bl); }
+    else { obj.clear(); }                      // 没拆出动词 → po 整个当谓语，宾语为空
+
+    // 定语（L3+）：与主语强关联的形容词
+    std::string attr;
+    if (level >= 3) {
+        double bw = 0.0;
+        for (const auto& a : brain_.adjWords()) {
+            const double w = brain_.edge(subj, a);
+            if (w > bw) { bw = w; attr = a; }
         }
-        if (!best.empty()) obj = best;
+    }
+    // 状语 / 补语（L4+）：与谓语强关联的状语 / 补语
+    std::string adv, res;
+    if (level >= 4 && !verb.empty()) {
+        double bw = 0.0;
+        for (const auto& a : brain_.advWords()) {
+            const double w = brain_.edge(verb, a);
+            if (w > bw) { bw = w; adv = a; }
+        }
+        bw = 0.0;
+        for (const auto& b : brain_.resultWords()) {
+            const double w = brain_.edge(verb, b);
+            if (w > bw) { bw = w; res = b; }
+        }
     }
 
-    const std::string core = subj + via + obj + "。";
-    if (level <= 0) return core;
-    if (level == 1) return "有一天，" + core;
-    return "在风和日丽的一天，" + core;   // L2/L3：时间具体化
+    std::string s;
+    if (level >= 2) s += "在风和日丽的一天，";
+    else if (level >= 1) s += "有一天，";
+    if (!attr.empty()) s += attr + "的";
+    s += subj;
+    if (!adv.empty()) s += adv + "地";
+    s += verb.empty() ? po : verb;
+    if (!res.empty()) s += res + "了";
+    if (!obj.empty()) s += obj;
+    s += "。";
+    return s;
 }
 
 // 起承转合（段落四拍）：

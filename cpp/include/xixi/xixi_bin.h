@@ -97,7 +97,7 @@ inline BrainBin read(const std::string& path) {
                 e.a.assign(reinterpret_cast<const char*>(payload.data() + off), ln);
                 off += ln;
                 e.b.clear();
-            } else if (t == 'F') {
+            } else if (t == 'F' || t == 'A' || t == 'Y' || t == 'V' || t == 'B') {
                 const std::uint16_t i = u16(payload.data() + off); off += 2;
                 e.a = bin.dict[i];
                 e.value = i32(payload.data() + off); off += 4;
