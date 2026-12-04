@@ -411,28 +411,42 @@ LanguageCenter::ScoreNode LanguageCenter::scoreSentence(const std::string& s) co
     // ---- 主干：谁在干什么 ----
     ScoreNode trunk{"主干（谁在干什么）"};
 
-    // 谓语：动词表里的动词；优先"不在句首"的（句首那个往往是主语被误标）
-    auto pickVerb = [&](bool preferMid) {
-        std::string hit;
-        std::size_t pos = ch.size();
-        for (std::size_t i = 0; i < ch.size(); ++i) {
-            if (i + 1 < ch.size() && brain_.verbWords().count(ch[i] + ch[i + 1])) {
-                if (!preferMid || i > 0) { hit = ch[i] + ch[i + 1]; pos = i; break; }
-            } else if (brain_.verbWords().count(ch[i])) {
-                if (!preferMid || i > 0) { hit = ch[i]; pos = i; break; }
-            }
-        }
-        return std::make_pair(hit, pos);
+    // 谓语消歧（"在/太/花"这类身兼多职的词，要在这句话里判它是不是谓语）
+    static const std::unordered_set<std::string> kFunc = {
+        "在", "太", "就", "都", "也", "很", "还", "只", "又", "才",
+        "刚", "没", "不", "把", "被", "会", "要", "向", "从", "难道", "岂", "怎"};
+    static const std::unordered_set<std::string> kPron = {
+        "我", "你", "他", "她", "它", "咱", "您"};
+    auto verbScore = [&](std::size_t i, const std::string& w) {
+        int s = 0;
+        if (w.size() >= 6) s += 2;                          // 双字动词更像谓语
+        if (i > 0) s += 4;                                  // 不在句首（主语在前）
+        const std::size_t ni = i + w.size() / 3;
+        if (ni < ch.size() && !brain_.verbWords().count(ch[ni])) s += 2;  // 后面接名词=带宾语
+        return s;
     };
-    auto [verb, vi] = pickVerb(true);        // 先找句中动词
-    if (verb.empty()) std::tie(verb, vi) = pickVerb(false);   // 再放句首动词
+    std::string verb;
+    std::size_t vi = ch.size();
+    int best = -1;
+    for (std::size_t i = 0; i < ch.size(); ++i) {
+        const std::string cand2 = (i + 1 < ch.size()) ? ch[i] + ch[i + 1] : std::string();
+        for (const std::string& w : {cand2, ch[i]}) {
+            if (w.empty() || !brain_.verbWords().count(w)) continue;
+            if (kFunc.count(w)) continue;                   // 功能词永远不当谓语
+            if (w.size() == 3 && i > 0 && !kPron.count(ch[i - 1]) &&
+                (brain_.adjWords().count(ch[i - 1]) || vocab_.count(ch[i - 1] + w)))
+                continue;   // 前字是形容词（且不是代词）或 前字+候选=词 → 候选是名词尾
+            const int sc = verbScore(i, w);
+            if (sc > best) { best = sc; verb = w; vi = i; }
+        }
+    }
     trunk.children.push_back({"谓语", !verb.empty(),
                               verb.empty() ? "找不到动词" : "动词：" + verb});
 
     // 主语：动词前第一个"非动词、非虚词"的词
     std::string subj;
     for (std::size_t i = 0; i < vi; ++i) {
-        if (ch[i] == "在" || ch[i] == "的" || ch[i] == "地" || ch[i] == "得") continue;
+        if (kFunc.count(ch[i]) || ch[i] == "的" || ch[i] == "地" || ch[i] == "得") continue;
         subj = ch[i];
         if (i + 1 < vi && ch[i + 1] != "的" && ch[i + 1] != "地") subj += ch[i + 1];
         break;
