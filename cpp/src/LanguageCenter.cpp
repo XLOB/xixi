@@ -21,8 +21,10 @@ const std::unordered_set<std::string> kXuci = {
     "那么", "只要", "就", "才", "都", "还", "也", "又", "再", "更", "最", "很",
     "太", "只", "不", "没", "别", "这", "那", "罢了", "倒是", "难道",
     "？", "。", "！", "，", "、", "：", "；"};
-const std::unordered_set<std::string> kStop = {
-    "我", "你", "他", "她", "它", "我们", "你们", "他们", "她们", "它们"};
+const std::unordered_set<std::string> kStop = {};   // 代词（我/你/他）是原语·概念，不删
+const std::unordered_set<std::string> kGreeting = {
+    "你好", "您好", "大家好", "早上好", "中午好", "晚上好", "早", "晚安",
+    "嗨", "哈喽", "hello", "在吗", "在不在"};
 const std::vector<std::string> kReserved = {
     "为什么", "哪里", "哪儿", "多少", "什么", "怎么"};
 const std::unordered_set<std::string> kReserved2 = {"什么", "怎么", "哪里", "哪儿", "多少"};
@@ -139,6 +141,29 @@ std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";
     return "名词";
+}
+
+// 语气解析：语气词 + 标点 → 语气标签（铁律23：虚词是语法标记，不是噪声）
+LanguageCenter::Tone LanguageCenter::parseTone(const std::string& s) const {
+    Tone t;
+    // 1) 标点
+    if (s.find("？") != std::string::npos || s.find("?") != std::string::npos) t.question = true;
+    if (s.find("！") != std::string::npos || s.find("!") != std::string::npos) t.exclaim = true;
+    // 2) 句尾语气词（虚词当语法标记）
+    const auto ch = charsOf(cleanStr(s));
+    if (!ch.empty()) {
+        const std::string& last = ch.back();
+        if (last == "吗" || last == "么") t.question = true;
+        else if (last == "呢") t.question = true;              // 追问 / 反问
+        else if (last == "吧") t.confirm = true;               // 确认 / 商量
+        else if (last == "啊" || last == "呀" || last == "哇" || last == "呐") t.exclaim = true;
+        else if (last == "哦" || last == "噢") t.exclaim = true;  // 领悟
+        t.particle = last;
+    }
+    // 3) 招呼原语（设计者给定的社会脚本原语，铁律2）
+    for (const auto& g : kGreeting)
+        if (s.find(g) != std::string::npos) { t.greeting = true; break; }
+    return t;
 }
 
 std::vector<std::string> LanguageCenter::compose(const std::string& s) const {
@@ -273,11 +298,29 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
     auto push = [&](const std::string& s) { if (reason) reason->push_back(s); };
     push("听：" + question);
 
+    // 语气解析：招呼 → 回招呼（不查账本，也不倒联想池）
+    const Tone tone = parseTone(question);
+    if (tone.greeting) {
+        std::string g;
+        for (const auto& w : kGreeting)
+            if (question.find(w) != std::string::npos) { g = w; break; }
+        push("语气：招呼（" + g + "）");
+        if (g.find("在") != std::string::npos) return "在呀";
+        if (g.find("早") != std::string::npos) return "早呀";
+        if (g.find("晚") != std::string::npos) return "晚安";
+        if (g == "嗨" || g == "哈喽") return "嗨呀";
+        return "你好呀";
+    }
+
     std::string qw;
     std::size_t qi = toks.size();
     for (std::size_t i = 0; i < toks.size(); ++i)
         if (kQw.count(toks[i])) { qw = toks[i]; qi = i; break; }
     if (qw.empty()) {
+        if (tone.question) {          // 是非问（吗/呢/？）：现在答不了，诚实说不知道
+            push("是非问 → 答不了");
+            return "（不知道）";
+        }
         std::vector<std::string> trace;
         const auto pool = brain_.think(toks.empty() ? std::string() : toks.back(), &trace);
         std::string out;

@@ -43,6 +43,16 @@ public:
     std::string wordClass(const std::string& w) const;         // 返回 形容词/动词/名词
     std::vector<std::string> compose(const std::string& s) const; // 组词：DP 词典切分（双轨）
 
+    // ---- 语气解析（七零件之一）：语气词 + 标点 → 语气标签（铁律23：虚词是语法标记）----
+    struct Tone {
+        bool question = false;   // 疑问（吗 / 呢 / ？）
+        bool exclaim  = false;   // 感叹（啊 / 呀 / ！）
+        bool confirm  = false;   // 确认 / 商量（吧）
+        bool greeting = false;   // 招呼（招呼原语）
+        std::string particle;    // 句尾语气词
+    };
+    Tone parseTone(const std::string& s) const;
+
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
     void weldCausal(const std::string& a, const std::string& b, double w = 10.0);
