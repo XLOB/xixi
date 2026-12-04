@@ -117,13 +117,15 @@ void LanguageCenter::learnWordClass() {
         if (pmi(a, b, N) >= 1.5 && ent(left_[kv.first]) >= 0.6 && ent(right_[kv.first]) >= 0.6)
             candidates_.insert(kv.first);
     }
-    // 词级标记：X的/X了/X得 归属到候选词整体（闪电的→闪电，不是电）
-    std::unordered_map<std::string, double> adjC, verbC;
+    // 词级标记：X的/X了/X得/X地 归属到候选词整体（闪电的→闪电，不是电）
+    std::unordered_map<std::string, double> adjC, verbC, advC;
     for (const auto& s : sentences_) {
         const auto ch = charsOf(s);
         for (std::size_t i = 0; i < ch.size(); ++i) {
             if (i + 1 < ch.size() && ch[i + 1] == "的")
                 adjC[backward(ch, i)] += 1.0;
+            if (i + 1 < ch.size() && ch[i + 1] == "地")     // X地 = 状语（修饰动词）
+                advC[backward(ch, i)] += 1.0;
             if (i + 2 < ch.size() && (ch[i + 1] == "了" || ch[i + 1] == "着" || ch[i + 1] == "过"))
                 verbC[backward(ch, i)] += 1.0;
             if (i > 0 && ch[i - 1] == "得") {
@@ -133,6 +135,7 @@ void LanguageCenter::learnWordClass() {
         }
     }
     for (const auto& kv : adjC) if (kv.second >= 2.0) adj_.insert(kv.first);
+    for (const auto& kv : advC) if (kv.second >= 1.0) adv_.insert(kv.first);
     for (const auto& kv : verbC) if (kv.second >= 2.0) verb_.insert(kv.first);
     for (const auto& w : adj_) verb_.erase(w);   // adj ∩ verb = ∅（动词赢平局）
 }
@@ -254,21 +257,47 @@ LanguageCenter::Tone LanguageCenter::parseTone(const std::string& s) const {
     // 1) 标点
     if (s.find("？") != std::string::npos || s.find("?") != std::string::npos) t.question = true;
     if (s.find("！") != std::string::npos || s.find("!") != std::string::npos) t.exclaim = true;
-    // 2) 句尾语气词（虚词当语法标记）
+    // 2) 句尾语气词（虚词当语法标记；先跳过句末标点）
     const auto ch = charsOf(cleanStr(s));
-    if (!ch.empty()) {
-        const std::string& last = ch.back();
-        if (last == "吗" || last == "么") t.question = true;
-        else if (last == "呢") t.question = true;              // 追问 / 反问
-        else if (last == "吧") t.confirm = true;               // 确认 / 商量
-        else if (last == "啊" || last == "呀" || last == "哇" || last == "呐") t.exclaim = true;
-        else if (last == "哦" || last == "噢") t.exclaim = true;  // 领悟
-        t.particle = last;
+    std::size_t last = ch.size();
+    while (last > 0) {
+        const std::string& c = ch[last - 1];
+        if (c == "。" || c == "！" || c == "？" || c == "，" ||
+            c == "、" || c == "；" || c == "：" || c == "…")
+            --last;
+        else break;
     }
-    // 3) 招呼原语（设计者给定的社会脚本原语，铁律2）
+    if (last > 0) {
+        const std::string& tail = ch[last - 1];
+        if (tail == "吗" || tail == "么") t.question = true;
+        else if (tail == "呢") t.question = true;              // 追问 / 反问
+        else if (tail == "吧") t.confirm = true;               // 确认 / 商量
+        else if (tail == "啊" || tail == "呀" || tail == "哇" || tail == "呐") t.exclaim = true;
+        else if (tail == "哦" || tail == "噢") t.exclaim = true;  // 领悟
+        t.particle = tail;
+    }
+    // 3) 反问：难道/岂/怎/怎么能 + 疑问
+    if (t.question && (s.find("难道") != std::string::npos || s.find("岂") != std::string::npos ||
+                       s.find("怎") != std::string::npos))
+        t.rhetorical = true;
+    // 4) 祈使：请/别/不要/吧
+    if (s.find("请") != std::string::npos || s.find("别") != std::string::npos ||
+        s.find("不要") != std::string::npos || t.confirm)
+        t.imperative = true;
+    // 5) 招呼原语（设计者给定的社会脚本原语，铁律2）
     for (const auto& g : kGreeting)
         if (s.find(g) != std::string::npos) { t.greeting = true; break; }
     return t;
+}
+
+// 句子类型（语文的句子分类）
+std::string LanguageCenter::sentenceType(const std::string& s) const {
+    const Tone t = parseTone(s);
+    if (t.rhetorical) return "反问句";
+    if (t.imperative) return "祈使句";
+    if (t.question) return "疑问句";
+    if (t.exclaim) return "感叹句";
+    return "陈述句";
 }
 
 std::vector<std::string> LanguageCenter::compose(const std::string& s) const {

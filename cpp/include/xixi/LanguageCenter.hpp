@@ -47,13 +47,17 @@ public:
 
     // ---- 语气解析（七零件之一）：语气词 + 标点 → 语气标签（铁律23：虚词是语法标记）----
     struct Tone {
-        bool question = false;   // 疑问（吗 / 呢 / ？）
-        bool exclaim  = false;   // 感叹（啊 / 呀 / ！）
-        bool confirm  = false;   // 确认 / 商量（吧）
-        bool greeting = false;   // 招呼（招呼原语）
-        std::string particle;    // 句尾语气词
+        bool question = false;    // 疑问（吗 / 呢 / ？）
+        bool exclaim  = false;    // 感叹（啊 / 呀 / ！）
+        bool confirm  = false;    // 确认 / 商量（吧）
+        bool greeting = false;    // 招呼（招呼原语）
+        bool rhetorical = false;  // 反问（难道 / 岂 / 怎 + 疑问）
+        bool imperative = false;  // 祈使（请 / 别 / 不要 / 吧）
+        std::string particle;     // 句尾语气词
     };
     Tone parseTone(const std::string& s) const;
+    // 句子类型（语文的句子分类）：陈述 / 疑问 / 反问 / 感叹 / 祈使
+    std::string sentenceType(const std::string& s) const;
 
     // 上下文联系器（栈 + 队列）：多轮记忆 / 代词消解
     ContextLinker& context() { return context_; }
@@ -89,6 +93,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, double>> left_, right_; // 左右语境
     std::unordered_set<std::string> candidates_;            // 候选词（记忆轨）
     std::unordered_set<std::string> adj_, verb_, result_;   // 词级词性（语法轨）
+    std::unordered_set<std::string> adv_;                    // 状语（X地，修饰动词）
     void seedVocab();
     // v5 辅助
     static std::string cleanStr(const std::string& s);
