@@ -66,6 +66,9 @@ public:
     std::string write(const std::string& topic);
     // 长篇的向量结构（可递归）：段向量 → 句向量
     Vector writeVector(const std::string& topic) const;
+    // 扩写（小学的"把一句话扩成一段"）：给基础句挂时间/定语/宾语具体化
+    //   level 0 = 基础句；1 = 加时间状语；2 = 时间具体化；3 = 宾语具体化
+    std::string expand(const std::string& topic, int level = 3);
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);

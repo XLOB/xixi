@@ -213,6 +213,35 @@ Vector LanguageCenter::writeVector(const std::string& topic) const {
     return vectorizer_.aggregate(sentences);   // 小向量 → 大向量（起点=首，终点=末）
 }
 
+// 扩写（小学"把一句话扩成一段"）：
+//   L0 小猫去钓鱼。
+//   L1 有一天，小猫去钓鱼。            ← 加时间状语
+//   L2 在风和日丽的一天，小猫去钓鱼。   ← 时间具体化
+//   L3 在风和日丽的一天，小猫去钓小黄鱼。← 宾语具体化
+// 时间词/天气词是"原语"（铁律2：设计者给定）；宾语具体化从词表里找。
+std::string LanguageCenter::expand(const std::string& topic, int level) {
+    const Vector base = speakVector(topic);
+    if (!base.valid()) return "（不知道）";
+
+    std::string subj = base.from, via = base.via, obj = base.to;
+
+    // L3：宾语具体化 —— 在词表里找一个"包含宾语、更具体"的词
+    if (level >= 3 && !obj.empty()) {
+        std::string best;
+        for (const auto& w : vocab_) {
+            if (w.size() <= obj.size()) continue;
+            if (w.find(obj) == std::string::npos) continue;
+            if (best.empty() || w.size() < best.size()) best = w;   // 取最短的具体化
+        }
+        if (!best.empty()) obj = best;
+    }
+
+    const std::string core = subj + via + obj + "。";
+    if (level <= 0) return core;
+    if (level == 1) return "有一天，" + core;
+    return "在风和日丽的一天，" + core;   // L2/L3：时间具体化
+}
+
 std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";
