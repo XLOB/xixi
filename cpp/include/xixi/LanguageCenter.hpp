@@ -1,4 +1,4 @@
-// Copyright (C) 2026 XLOB
+﻿// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -75,6 +75,10 @@ public:
     std::string expand(const std::string& topic, int level = 3);
     // 起承转合（段落四拍）：起 → 承（推进）→ 转（换方向）→ 合（回扣）
     std::string writeParagraph(const std::string& topic);
+    // 体裁槽（篇章层）：读体裁结构表（记叙文/小说/新闻/论文 各自的槽），按槽写
+    void loadGenres(const std::string& p);
+    std::string writeByGenre(const std::string& genre, const std::string& topic);
+    std::vector<std::string> genreNames() const;
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
@@ -88,6 +92,7 @@ private:
     Brain brain_;
     ContextLinker context_;   // 上下文联系器（栈 + 队列）
     Vectorizer vectorizer_;   // 向量器（句向量 / 目的向量 / 出句）
+    std::unordered_map<std::string, std::vector<std::string>> genres_;  // 体裁 → 槽序列
     std::unordered_set<std::string> vocab_;   // 字词表（语言知识，脑核没有）
     // v5 组词：候选词(PMI+熵+虚词尾过滤) + 词级标记 + DP 词典切分（双轨，铁律26）
     std::vector<std::string> sentences_;                    // 听的整句（词级标记原料）

@@ -73,7 +73,7 @@ public:
             cur = best;
         }
         v.from = path.front();
-        v.to = path.back();
+        if (path.size() >= 2) v.to = path.back();   // 只有一个点 → 不成向量（invalid）
         if (path.size() >= 3) v.via = path[1];
         return v;
     }

@@ -349,6 +349,56 @@ std::string LanguageCenter::writeParagraph(const std::string& topic) {
     return out;
 }
 
+// 体裁槽（篇章层）：从体裁结构表读"每种体裁有哪些槽"，按槽生成
+void LanguageCenter::loadGenres(const std::string& p) {
+    std::ifstream f(p);
+    if (!f) return;
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        const auto tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        const std::string genre = line.substr(0, tab);
+        const auto rest = charsOf(line.substr(tab + 1));
+        std::string cur;
+        std::vector<std::string> slots;
+        for (const auto& ch : rest) {
+            if (ch == "｜") {
+                if (!cur.empty()) { slots.push_back(cur); cur.clear(); }
+            } else {
+                cur += ch;
+            }
+        }
+        if (!cur.empty()) slots.push_back(cur);
+        if (!slots.empty()) genres_[genre] = slots;
+    }
+}
+
+std::vector<std::string> LanguageCenter::genreNames() const {
+    std::vector<std::string> v;
+    for (const auto& kv : genres_) v.push_back(kv.first);
+    return v;
+}
+
+std::string LanguageCenter::writeByGenre(const std::string& genre, const std::string& topic) {
+    const auto it = genres_.find(genre);
+    if (it == genres_.end()) return "（不知道这个体裁）";
+    std::string out;
+    std::string cur = topic;
+    for (const auto& slot : it->second) {
+        const Vector v = vectorizer_.fromStart(cur, brain_.causal(), 2, 1.5);
+        std::string s;
+        if (v.valid()) {
+            s = vectorizer_.render(v);
+            cur = v.to;                       // 话题推进（下一槽接着上一槽走）
+        } else {
+            s = cur + "。";
+        }
+        out += "〔" + slot + "〕" + s;
+    }
+    return out;
+}
+
 std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";
