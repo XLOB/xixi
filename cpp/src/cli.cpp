@@ -1,0 +1,51 @@
+// ============================================================================
+//  cli.cpp — 兮兮 CLI 聊天机器人（最小形态）
+//  编译：g++ -std=c++17 -Os -s -I include src/cli.cpp src/NodeBrain.cpp src/NodeTalk.cpp -o xixi
+// ============================================================================
+#include "xixi/NodeTalk.hpp"
+
+#include <iostream>
+#include <string>
+
+int main(int argc, char** argv) {
+#ifdef _WIN32
+    std::system("chcp 65001 >nul");
+#endif
+    xixi::Talk x(7);
+
+    if (argc > 1) {
+        // 加载训练好的账本 + 字词表（PC 训练导出）
+        x.load(argv[1]);                        // brain.tsv
+        if (argc > 2) x.loadVocab(argv[2]);     // vocab.txt
+        std::cout << "已加载账本: " << argv[1] << "\n";
+    } else {
+        // 内置最小芯（婴儿态：9 句 + 先天弧）
+        for (const std::string& s : {
+            "猴子的尾巴长。", "兔子的尾巴短。", "小鸡画竹叶，小狗画梅花。",
+            "松鼠的尾巴好像一把伞。", "雪孩子变成了白云。", "雪孩子为什么化了？火把他化了。",
+            "青蛙为什么没参加？他在洞里睡着了。", "我饿了想吃饭。", "小猫在睡觉。",
+        }) x.hear(s);
+        for (const auto& [a, g] : std::vector<std::pair<std::string, std::string>>{
+                 {"吃", "鱼"}, {"吃", "饭"}, {"吃", "苹果"}, {"吃", "面条"},
+                 {"怕", "僵尸"}, {"喝", "水"}, {"唱", "歌"}, {"看", "书"},
+                 {"猴子", "长"}, {"兔子", "短"}, {"孔雀", "好看"}})
+            x.weld(a, g, 5.0);
+        for (const auto& [a, g] : std::vector<std::pair<std::string, std::string>>{
+                 {"火", "化"}, {"青蛙", "睡觉"}, {"冬天", "睡觉"}})
+            x.weldCausal(a, g, 10.0);
+    }
+
+    std::cout << "兮兮 (xixi) CLI · 输入 exit 退出\n> " << std::flush;
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (line == "exit" || line == "quit" || line == "退出") break;
+        if (line.empty()) { std::cout << "> " << std::flush; continue; }
+        std::string ans;
+        if (line.find("（") != std::string::npos || line.find("(") != std::string::npos)
+            ans = x.cloze(line);     // 情景填空（回忆）
+        else
+            ans = x.ask(line);       // 语义问答（联想）
+        std::cout << "兮兮 > " << (ans.empty() ? "（不知道）" : ans) << "\n> " << std::flush;
+    }
+    return 0;
+}

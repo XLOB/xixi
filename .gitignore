@@ -1,0 +1,27 @@
+# 构建产物
+cmake-build-*/
+build/
+*.exe
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.user
+
+# 生成的规律脑（由 python/思考脑/导出.py + 序列化.py 生成，不入库）
+data/*.tsv
+data/*.bin
+data/vocab.txt
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 训练/验证用的 Python 与语料（本项目是纯 C/C++，Python 只做验证，不混入产品仓库）
+python/

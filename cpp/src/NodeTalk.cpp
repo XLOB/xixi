@@ -1,0 +1,323 @@
+// ============================================================================
+//  NodeTalk.cpp — 语言中枢实现：切词 / 语气 / 意图(填空)，全在语言层。
+// ============================================================================
+#include "xixi/NodeTalk.hpp"
+
+#include <algorithm>
+#include <fstream>
+
+namespace xixi {
+
+namespace {
+const std::unordered_set<std::string> kXuci = {
+    "的", "了", "呢", "吧", "吗", "嘛", "啊", "呀", "哦", "嗯", "在", "把", "被",
+    "是", "着", "能", "会", "要", "让", "有", "来", "去", "上", "下", "里",
+    "和", "与", "跟", "就", "从", "向", "对", "为", "给", "于", "因为", "所以",
+    "但是", "可是", "然而", "却", "但", "而", "并", "或者", "以及", "且", "如果",
+    "那么", "只要", "就", "才", "都", "还", "也", "又", "再", "更", "最", "很",
+    "太", "只", "不", "没", "别", "这", "那", "罢了", "倒是", "难道",
+    "？", "。", "！", "，", "、", "：", "；"};
+const std::unordered_set<std::string> kStop = {
+    "我", "你", "他", "她", "它", "我们", "你们", "他们", "她们", "它们"};
+const std::vector<std::string> kReserved = {
+    "为什么", "哪里", "哪儿", "多少", "什么", "怎么"};
+const std::unordered_set<std::string> kReserved2 = {"什么", "怎么", "哪里", "哪儿", "多少"};
+const std::unordered_set<std::string> kQw = {
+    "什么", "谁", "哪", "哪里", "怎么", "为什么", "哪儿"};
+const std::unordered_set<std::string> kMod = {
+    "不", "没", "别", "都", "只", "很", "太", "最", "更"};   // 修饰词：并入后接词
+const std::unordered_set<std::string> kTime = {
+    "今天", "昨天", "明天", "现在", "早上", "晚上", "刚才", "每天", "天天"};
+const std::unordered_set<std::string> kPerson = {
+    "小猫", "妈妈", "爸爸", "乌龟", "猴子", "老师", "朋友", "小兔", "老鼠", "弟弟", "妹妹"};
+const std::unordered_set<std::string> kPlace = {
+    "公园", "家里", "河边", "学校", "天上", "床上", "树下", "外面", "屋里"};
+}  // namespace
+
+Talk::Talk(std::uint32_t seed) : brain_(seed) { seedVocab(); }
+
+void Talk::seedVocab() {
+    for (const char* w : {"苹果", "香蕉", "西瓜", "葡萄", "面条", "鱼", "饭", "米饭",
+                          "食物", "水果", "好吃", "爱吃", "甜", "睡觉", "睡着", "起床",
+                          "床", "春天", "夏天", "秋天", "冬天", "下雨", "阳光", "小猫",
+                          "小狗", "小鸡", "小鸭", "小马", "猴子", "兔子", "松鼠", "公鸡",
+                          "鸭子", "孔雀", "乌龟", "青蛙", "妈妈", "爸爸", "爷爷", "小树",
+                          "黄牛", "尾巴", "竹叶", "梅花", "枫叶", "月牙", "伞", "小船",
+                          "白云", "火", "水", "汤", "歌", "书", "电视", "衣服", "游戏",
+                          "玩具", "僵尸", "黑暗", "害怕", "吃", "喝", "唱", "看", "穿",
+                          "玩", "画", "像", "变成", "参加", "不热", "肚子", "朋友"})
+        vocab_.insert(w);
+}
+
+Brain& Talk::brain() { return brain_; }
+const Brain& Talk::brain() const { return brain_; }
+
+void Talk::loadVocab(const std::string& path) {
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty()) vocab_.insert(line);
+    }
+}
+
+std::string Talk::cleanStr(const std::string& s) {
+    std::string r;
+    for (const char c : s) if (static_cast<unsigned char>(c) >= 0x80) r += c;
+    return r;
+}
+std::vector<std::string> Talk::charsOf(const std::string& cs) {
+    std::vector<std::string> v;
+    for (std::size_t i = 0; i + 2 < cs.size(); i += 3) v.push_back(cs.substr(i, 3));
+    return v;
+}
+std::string Talk::backward(const std::vector<std::string>& ch, std::size_t i) const {
+    if (i >= 2 && candidates_.count(ch[i - 2] + ch[i - 1] + ch[i]))
+        return ch[i - 2] + ch[i - 1] + ch[i];
+    if (i >= 1 && candidates_.count(ch[i - 1] + ch[i]))
+        return ch[i - 1] + ch[i];
+    return ch[i];
+}
+std::string Talk::forward(const std::vector<std::string>& ch, std::size_t i) const {
+    if (i + 1 < ch.size() && candidates_.count(ch[i] + ch[i + 1]))
+        return ch[i] + ch[i + 1];
+    return ch[i];
+}
+double Talk::pmi(const std::string& a, const std::string& b, double N) const {
+    const double pab = co_.count(a + b) ? co_.at(a + b) / N : 0.0;
+    const double pa = freq_.count(a) ? freq_.at(a) / N : 0.0;
+    const double pb = freq_.count(b) ? freq_.at(b) / N : 0.0;
+    return (pab > 0 && pa > 0 && pb > 0) ? std::log(pab / (pa * pb)) : -99.0;
+}
+double Talk::ent(const std::unordered_map<std::string, double>& c) const {
+    double t = 0.0; for (const auto& kv : c) t += kv.second;
+    if (t == 0.0) return 0.0;
+    double e = 0.0;
+    for (const auto& kv : c) { const double p = kv.second / t; e -= p * std::log(p); }
+    return e;
+}
+double Talk::totalFreq() const {
+    double n = 0.0; for (const auto& kv : freq_) n += kv.second; return n;
+}
+
+void Talk::learnWordClass() {
+    candidates_.clear(); adj_.clear(); verb_.clear(); result_.clear();
+    const double N = totalFreq();
+    static const std::string XUCI_TAIL = "了吧吗呢啊哦呀么";
+    // 候选词（记忆轨原料）= 2字 PMI≥1.5 + 左右熵≥0.6 + 虚词尾过滤
+    for (const auto& kv : co_) {
+        if (kv.second < 2.0 || kv.first.size() != 6) continue;
+        const std::string a = kv.first.substr(0, 3), b = kv.first.substr(3, 3);
+        if (XUCI_TAIL.find(b) != std::string::npos) continue;
+        if (pmi(a, b, N) >= 1.5 && ent(left_[kv.first]) >= 0.6 && ent(right_[kv.first]) >= 0.6)
+            candidates_.insert(kv.first);
+    }
+    // 词级标记：X的/X了/X得 归属到候选词整体（闪电的→闪电，不是电）
+    std::unordered_map<std::string, double> adjC, verbC;
+    for (const auto& s : sentences_) {
+        const auto ch = charsOf(s);
+        for (std::size_t i = 0; i < ch.size(); ++i) {
+            if (i + 1 < ch.size() && ch[i + 1] == "的")
+                adjC[backward(ch, i)] += 1.0;
+            if (i + 2 < ch.size() && (ch[i + 1] == "了" || ch[i + 1] == "着" || ch[i + 1] == "过"))
+                verbC[backward(ch, i)] += 1.0;
+            if (i > 0 && ch[i - 1] == "得") {
+                if (backward(ch, i - 1) != ch[i - 1]) continue;   // 得归属检查（觉得/恨不得）
+                result_.insert(forward(ch, i));
+            }
+        }
+    }
+    for (const auto& kv : adjC) if (kv.second >= 2.0) adj_.insert(kv.first);
+    for (const auto& kv : verbC) if (kv.second >= 2.0) verb_.insert(kv.first);
+    for (const auto& w : adj_) verb_.erase(w);   // adj ∩ verb = ∅（动词赢平局）
+}
+
+std::string Talk::wordClass(const std::string& w) const {
+    if (adj_.count(w)) return "形容词";
+    if (verb_.count(w)) return "动词";
+    return "名词";
+}
+
+std::vector<std::string> Talk::compose(const std::string& s) const {
+    // 词典切分（DP 选候选词，双轨·铁律26）：3字/2字/单字，得分=PMI，取总和最优
+    const auto ch = charsOf(cleanStr(s));
+    const std::size_t n = ch.size();
+    const double N = totalFreq();
+    using Seg = std::vector<std::string>;
+    std::vector<double> dp(n + 1, -1e18);
+    std::vector<Seg> path(n + 1);
+    dp[0] = 0.0;
+    for (std::size_t i = 1; i <= n; ++i) {
+        double best = dp[i - 1];
+        Seg bestPath = path[i - 1]; bestPath.push_back(ch[i - 1]);
+        if (i >= 2) {
+            const std::string w = ch[i - 2] + ch[i - 1];
+            if (candidates_.count(w)) {
+                const double pm = pmi(ch[i - 2], ch[i - 1], N);
+                if (pm >= 1.5) {
+                    const double sc = dp[i - 2] + pm;
+                    if (sc > best) { best = sc; bestPath = path[i - 2]; bestPath.push_back(w); }
+                }
+            }
+        }
+        if (i >= 3) {
+            const std::string w = ch[i - 3] + ch[i - 2] + ch[i - 1];
+            if (candidates_.count(w)) {
+                const double pm3 = std::min(pmi(ch[i - 3], ch[i - 2], N), pmi(ch[i - 2], ch[i - 1], N));
+                if (pm3 >= 1.5) {
+                    const double sc = dp[i - 3] + pm3;
+                    if (sc > best) { best = sc; bestPath = path[i - 3]; bestPath.push_back(w); }
+                }
+            }
+        }
+        dp[i] = best; path[i] = bestPath;
+    }
+    return path[n];
+}
+
+std::vector<std::string> Talk::tokenize(const std::string& s) const {
+    std::string cs;
+    for (const char c : s)
+        if (static_cast<unsigned char>(c) >= 0x80) cs += c;   // 保 UTF-8 多字节，丢 ASCII 标点
+    std::vector<std::string> chars;
+    for (std::size_t i = 0; i + 2 < cs.size(); i += 3) chars.push_back(cs.substr(i, 3));
+
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < chars.size();) {
+        const auto& ch = chars[i];
+        std::string hit;
+        // 1. 先查问词（为什么/哪里/什么…）——"为"虽在虚词表，但"为什么"整体是问词
+        for (const auto& w : kReserved) {
+            const std::size_t n = w.size() / 3;
+            if (i + n <= chars.size()) {
+                std::string seg;
+                for (std::size_t k = 0; k < n; ++k) seg += chars[i + k];
+                if (seg == w) { hit = w; break; }
+            }
+        }
+        if (hit.empty() && i + 2 < chars.size()) {
+            const std::string nx2 = chars[i + 1] + chars[i + 2];
+            if (kReserved2.count(nx2)) { out.push_back(ch); ++i; continue; }
+        }
+        // 修饰词并入：不/没/很/太/最/更 + 后接词 = 一个词（"不热"→"不热"）
+        if (hit.empty() && kMod.count(ch) && i + 1 < chars.size()) {
+            std::string nxt = chars[i + 1];
+            if (i + 2 < chars.size() && vocab_.count(chars[i + 1] + chars[i + 2]))
+                nxt = chars[i + 1] + chars[i + 2];
+            out.push_back(ch + nxt);
+            i += 1 + nxt.size() / 3;
+            continue;
+        }
+        // 2. 虚词/停用字跳过
+        if (hit.empty() && (kXuci.count(ch) || kStop.count(ch))) { ++i; continue; }
+        // 3. 词表最长匹配：先 3 字，再 2 字
+        if (hit.empty() && i + 2 < chars.size() && vocab_.count(chars[i] + chars[i + 1] + chars[i + 2]))
+            hit = chars[i] + chars[i + 1] + chars[i + 2];
+        if (hit.empty() && i + 1 < chars.size() && vocab_.count(chars[i] + chars[i + 1]))
+            hit = chars[i] + chars[i + 1];
+        if (!hit.empty()) { out.push_back(hit); i += hit.size() / 3; }
+        else { out.push_back(ch); ++i; }
+    }
+    std::vector<std::string> filtered;
+    for (const auto& t : out)
+        if (!kTime.count(t)) filtered.push_back(t);
+    return filtered;
+}
+
+void Talk::hear(const std::string& sentence) {
+    brain_.hear(tokenize(sentence));
+    brain_.hearEpisodic(sentence);   // 情景记忆：整句痕迹（回忆用）
+    // v5 组词原料：存整句 + 字频 + 字对共现 + 左右语境（PMI/熵原料）
+    std::string cs = cleanStr(sentence);
+    if (cs.size() < 3) return;
+    sentences_.push_back(cs);
+    for (std::size_t i = 0; i + 2 < cs.size(); i += 3)
+        freq_[cs.substr(i, 3)] += 1.0;
+    for (std::size_t i = 0; i + 5 < cs.size(); i += 3) {
+        const std::string ab = cs.substr(i, 6);
+        co_[ab] += 1.0;
+        if (i >= 3) left_[ab][cs.substr(i - 3, 3)] += 1.0;
+        if (i + 8 < cs.size()) right_[ab][cs.substr(i + 6, 3)] += 1.0;
+    }
+}
+
+void Talk::weld(const std::string& a, const std::string& b, double w) { brain_.weld(a, b, w); }
+void Talk::weldCausal(const std::string& a, const std::string& b, double w) { brain_.weldCausal(a, b, w); }
+
+std::string Talk::judge(const std::string& statement) const {
+    // 集合法：内容词两两都要"同句共现"过（整句库查，不是相邻）
+    // "早上朝西边"错：因为"早上"和"西边"从没在同一句（早上配东边，西边配下午）
+    auto toks = tokenize(statement);
+    for (const auto& t : kTime)          // 加回时间词（判断的关键）
+        if (statement.find(t) != std::string::npos) toks.push_back(t);
+    if (toks.size() < 2) return "对";
+    const auto& eps = brain_.episodes();
+    for (std::size_t i = 0; i < toks.size(); ++i) {
+        for (std::size_t j = i + 1; j < toks.size(); ++j) {
+            bool together = false;
+            for (const auto& ep : eps) {
+                if (ep.find(toks[i]) != std::string::npos &&
+                    ep.find(toks[j]) != std::string::npos) { together = true; break; }
+            }
+            if (!together) return "错";   // 这对词从没同句过
+        }
+    }
+    return "对";
+}
+
+std::string Talk::ask(const std::string& question, std::vector<std::string>* reason) {
+    const auto toks = tokenize(question);
+    auto push = [&](const std::string& s) { if (reason) reason->push_back(s); };
+    push("听：" + question);
+
+    std::string qw;
+    std::size_t qi = toks.size();
+    for (std::size_t i = 0; i < toks.size(); ++i)
+        if (kQw.count(toks[i])) { qw = toks[i]; qi = i; break; }
+    if (qw.empty()) {
+        std::vector<std::string> trace;
+        const auto pool = brain_.think(toks.empty() ? std::string() : toks.back(), &trace);
+        std::string out;
+        for (const auto& p : pool) { out += p; out += " "; }
+        push("无问词 → 联想集合");
+        return out;
+    }
+
+    if (qw == "为什么") {
+        // 因果：果 = 问词后面的词（为什么"化"）；主语 = 首词；否定句走主语状态弧
+        const std::string subject = (qi > 0 && toks[0] != qw) ? toks[0] : std::string();
+        std::string effect = qi + 1 < toks.size() ? toks[qi + 1] : (qi > 0 ? toks[qi - 1] : "");
+        const bool negated = question.find("没") != std::string::npos;
+        auto inc = brain_.whySubject(subject, effect, negated);
+        if (inc.empty()) return "（不知道）";
+        push("因果弧（指向「" + effect + "」）");
+        return "因为" + inc.front().first;
+    }
+
+    std::string anchor = qi > 0 ? toks[qi - 1]
+                         : (qi + 1 < toks.size() ? toks[qi + 1] : std::string());
+    const std::string subject = (qi > 0 && toks[0] != qw) ? toks[0] : std::string();
+    if (!subject.empty() && brain_.rule(subject, anchor) > 0.0) anchor = subject;
+    push("目标：补「" + qw + "」；起点=「" + anchor + "」");
+    if (anchor.empty()) return "（不知道）";
+
+    const auto& ledger = brain_.ledger();
+    std::vector<std::pair<std::string, double>> cands;
+    if (const auto it = ledger.find(anchor); it != ledger.end())
+        for (const auto& [x, v] : it->second) cands.emplace_back(x, v);
+    std::sort(cands.begin(), cands.end(),
+              [](const auto& x, const auto& y) { return x.second > y.second; });
+    if (qw == "谁") {
+        const auto keep = cands; cands.clear();
+        for (const auto& [x, v] : keep) if (kPerson.count(x)) cands.emplace_back(x, v);
+        if (cands.empty()) cands = keep;
+    } else if (qw == "哪" || qw == "哪儿") {
+        const auto keep = cands; cands.clear();
+        for (const auto& [x, v] : keep) if (kPlace.count(x)) cands.emplace_back(x, v);
+        if (cands.empty()) cands = keep;
+    }
+    if (cands.empty()) return "（不知道）";
+    push("联想候选：" + cands.front().first);
+    return anchor + cands.front().first;
+}
+
+}  // namespace xixi

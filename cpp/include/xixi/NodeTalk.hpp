@@ -1,0 +1,67 @@
+// ============================================================================
+//  NodeTalk.hpp — 语言中枢（脑核的一个"感觉中枢"）
+//
+//  语言层掌握：字词表、语气、意图（填空问答）。吃"话"、出"话"。
+//  内部把话切成"墨迹"（概念序列）喂给脑核，再把脑的联想/结论组回话。
+//  脑核不认识切词、问词、语气——语言知识全在 Talk 这一层。
+// ============================================================================
+#pragma once
+
+#include "xixi/NodeBrain.hpp"
+
+#include <cmath>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+namespace xixi {
+
+class Talk {
+public:
+    explicit Talk(std::uint32_t seed = 7);
+
+    // 脑核直通（语言层是脑核的"嘴"）
+    Brain& brain();
+    const Brain& brain() const;
+
+    // ---- 语言层：吃"话" ----
+    void hear(const std::string& sentence);                     // 切词 → 脑核 hear(概念)
+    std::vector<std::string> tokenize(const std::string& s) const;
+    std::string ask(const std::string& question,
+                    std::vector<std::string>* reason = nullptr); // 语气定目标 → 意图(填空) → 脑联想
+    std::string cloze(const std::string& stem) const { return brain_.recall(stem); } // 情景填空（回忆）
+    std::string judge(const std::string& statement) const;          // 判断对/错（多跳连通）
+    void loadVocab(const std::string& path);                    // 从文件加载字词表（每行一词）
+    void learnWordClass();                                     // 词性学习：虚词标记判 形容词/动词
+    std::string wordClass(const std::string& w) const;         // 返回 形容词/动词/名词
+    std::vector<std::string> compose(const std::string& s) const; // 组词：adj+n / verb+n 合成一个词
+
+    // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
+    void weld(const std::string& a, const std::string& b, double w = 5.0);
+    void weldCausal(const std::string& a, const std::string& b, double w = 10.0);
+    std::vector<std::string> think(const std::string& start) { return brain_.think(start); }
+    void save(const std::string& p) const { brain_.save(p); }
+    void load(const std::string& p) { brain_.load(p); }
+
+private:
+    Brain brain_;
+    std::unordered_set<std::string> vocab_;   // 字词表（语言知识，脑核没有）
+    // v5 组词：候选词(PMI+熵+虚词尾过滤) + 词级标记 + DP 词典切分（双轨，铁律26）
+    std::vector<std::string> sentences_;                    // 听的整句（词级标记原料）
+    std::unordered_map<std::string, double> freq_, co_;     // 字频 + 字对共现
+    std::unordered_map<std::string, std::unordered_map<std::string, double>> left_, right_; // 左右语境
+    std::unordered_set<std::string> candidates_;            // 候选词（记忆轨）
+    std::unordered_set<std::string> adj_, verb_, result_;   // 词级词性（语法轨）
+    void seedVocab();
+    // v5 辅助
+    static std::string cleanStr(const std::string& s);
+    static std::vector<std::string> charsOf(const std::string& cs);
+    std::string backward(const std::vector<std::string>& ch, std::size_t i) const;
+    std::string forward(const std::vector<std::string>& ch, std::size_t i) const;
+    double pmi(const std::string& a, const std::string& b, double N) const;
+    double ent(const std::unordered_map<std::string, double>& c) const;
+    double totalFreq() const;
+};
+
+}  // namespace xixi
