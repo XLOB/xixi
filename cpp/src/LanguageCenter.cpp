@@ -158,6 +158,50 @@ std::string LanguageCenter::speak(const std::string& topic) {
     return vectorizer_.render(v);
 }
 
+// 长篇（基础版）：句链 —— 句内走因果弧成句，句末走叙事弧进下一句
+//   一句话 = 一个小向量（主语经谓语到宾语）
+//   一段话 = 多句串起来（上一句末词 --叙事弧--> 下一句首词）
+std::string LanguageCenter::write(const std::string& topic) {
+    // 句内走一步；有叙事弧接续的候选加权，让路径留在"故事世界"里
+    auto step = [&](const std::string& cur) -> std::string {
+        const auto it = brain_.causal().find(cur);
+        if (it == brain_.causal().end()) return {};
+        const auto& nar = brain_.narrative();
+        std::string best;
+        double bestScore = 0.0;
+        for (const auto& kv : it->second) {
+            if (kv.second < 1.5) continue;
+            double score = kv.second;
+            const auto jt = nar.find(kv.first);
+            if (jt != nar.end() && !jt->second.empty()) score += 5.0;   // 能接上叙事
+            if (score > bestScore) { bestScore = score; best = kv.first; }
+        }
+        return best;
+    };
+
+    std::string out;
+    std::string cur = topic;
+    std::unordered_set<std::string> used;
+    for (int k = 0; k < 4; ++k) {
+        const std::string next = step(cur);
+        if (next.empty()) break;
+        const std::string sentence = cur + next;
+        if (used.count(next)) break;              // 不重复
+        out += sentence + "。";
+        used.insert(cur); used.insert(next);
+        // 句末走叙事弧，进入下一句开头
+        const auto it = brain_.narrative().find(next);
+        if (it == brain_.narrative().end() || it->second.empty()) break;
+        std::string nxt;
+        double bw = 0.0;
+        for (const auto& kv : it->second)
+            if (kv.second > bw) { bw = kv.second; nxt = kv.first; }
+        if (nxt.empty() || used.count(nxt)) break;
+        cur = nxt;
+    }
+    return out.empty() ? "（不知道）" : out;
+}
+
 std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";

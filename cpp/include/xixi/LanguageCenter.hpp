@@ -62,6 +62,8 @@ public:
     // 向量（七零件之一）：从话题出发走一条目的路径，并渲染成句
     Vector speakVector(const std::string& topic, std::string* trace = nullptr) const;
     std::string speak(const std::string& topic);
+    // 长篇（基础版）：总分总 —— 总（主向量）+ 分（各点展开）+ 总（收回话题）
+    std::string write(const std::string& topic);
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
@@ -69,6 +71,7 @@ public:
     std::vector<std::string> think(const std::string& start) { return brain_.think(start); }
     void save(const std::string& p) const { brain_.save(p); }
     void load(const std::string& p) { brain_.load(p); }
+    void loadBin(const std::string& p) { brain_.loadBin(p); }   // 读规律脑二进制
 
 private:
     Brain brain_;

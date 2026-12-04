@@ -101,7 +101,7 @@ inline BrainBin read(const std::string& path) {
                 const std::uint16_t i = u16(payload.data() + off); off += 2;
                 e.a = bin.dict[i];
                 e.value = i32(payload.data() + off); off += 4;
-            } else if (t == 'P' || t == 'C' || t == 'L') {
+            } else if (t == 'P' || t == 'C' || t == 'L' || t == 'N') {
                 const std::uint16_t ia = u16(payload.data() + off);
                 const std::uint16_t ib = u16(payload.data() + off + 2);
                 const std::int8_t iv = i8(payload.data() + off + 4); off += 5;

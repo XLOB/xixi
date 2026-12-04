@@ -269,6 +269,8 @@ void Brain::save(const std::string& path) const {
         for (const auto& [b, w] : d) of << "P\t" << a << '\t' << b << '\t' << w << '\n';
     for (const auto& [a, d] : causal_)
         for (const auto& [b, w] : d) of << "C\t" << a << '\t' << b << '\t' << w << '\n';
+    for (const auto& [a, d] : narrative_)
+        for (const auto& [b, w] : d) of << "N\t" << a << '\t' << b << '\t' << w << '\n';
     for (const auto& [a, d] : ledger_)
         for (const auto& [b, w] : d) of << "L\t" << a << '\t' << b << '\t' << w << '\n';
     for (const auto& [w, c] : freq_) of << "F\t" << w << '\t' << c << '\n';
@@ -290,6 +292,7 @@ void Brain::load(const std::string& path) {
         } else if (kind == "P") pmi_[a][b] = w;
         else if (kind == "R") raw_[a][b] = w;   // 原始共现（稠密边）
         else if (kind == "C") causal_[a][b] = w;
+        else if (kind == "N") narrative_[a][b] = w;   // 叙事弧（写长篇）
         else if (kind == "L") ledger_[a][b] = w;
         else if (kind == "F") freq_[a] = w;
     }
@@ -303,6 +306,7 @@ void Brain::loadBin(const std::string& path) {
             if (t == 'P') pmi_[e.a][e.b] = e.value;
             else if (t == 'R') raw_[e.a][e.b] = e.value;
             else if (t == 'C') causal_[e.a][e.b] = e.value;
+            else if (t == 'N') narrative_[e.a][e.b] = e.value;   // 叙事弧
             else if (t == 'L') ledger_[e.a][e.b] = e.value;
             else if (t == 'F') freq_[e.a] = e.value;
         }

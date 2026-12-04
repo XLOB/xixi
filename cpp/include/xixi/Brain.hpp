@@ -89,6 +89,11 @@ public:
                              std::unordered_map<std::string, double>>& causal() const {
         return causal_;
     }
+    // 叙事弧（上一句末词 → 下一句首词）：写长篇用
+    const std::unordered_map<std::string,
+                             std::unordered_map<std::string, double>>& narrative() const {
+        return narrative_;
+    }
 
 private:
     std::string nextStep(const std::string& cur,
@@ -96,6 +101,7 @@ private:
 
     std::unordered_map<std::string, std::unordered_map<std::string, double>> pmi_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> causal_;
+    std::unordered_map<std::string, std::unordered_map<std::string, double>> narrative_;  // 叙事弧
     std::unordered_map<std::string, std::unordered_map<std::string, double>> ledger_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> raw_;
     std::unordered_map<std::string, double> freq_;
