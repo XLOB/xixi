@@ -771,29 +771,32 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
         return "（不知道）";
     }
 
-    // —— 填空（什么）：反思回路 ——
-    //   生成候选（主语的因果出边，按强度排）→ 逐个判（含不含问题动词）→ 挑通过的
+    // —— 填空（什么）：坍缩 ——
+    //   从【主语】的出边直接坍缩：谓语=含问题动词的边；宾语=主语最强的"非谓语"出边
+    //   小鸡 出边{竹叶:10, 画:6.25} → 谓语"画" + 宾语"竹叶" = 小鸡画竹叶
     if (qw == "什么") {
         std::string subj = toks.empty() ? std::string() : toks.front();
         if (subj == qw) subj.clear();
-        const std::string verb = (qi > 0) ? toks[qi - 1] : std::string();   // 问词前 = 动词
+        const std::string verb = (qi > 0) ? toks[qi - 1] : std::string();
         if (!subj.empty()) {
             const auto& ce = brain_.causal();
             const auto it = ce.find(subj);
             if (it != ce.end()) {
-                std::vector<std::pair<std::string, double>> cands(it->second.begin(), it->second.end());
-                std::sort(cands.begin(), cands.end(),
-                          [](const auto& a, const auto& b) { return a.second > b.second; });
-                for (const auto& [to, w] : cands) {
+                std::string v, o;
+                double ov = -1.0;
+                for (const auto& [to, w] : it->second) {
                     if (w < 1.5) continue;
-                    // 反思：候选里得含问题里的动词（吃/爱），否则是噪声边
-                    if (!verb.empty() && to.find(verb) == std::string::npos) {
-                        push("反思：弃「" + to + "」（与「" + verb + "」无关）");
+                    if (v.empty() && !verb.empty() && to.find(verb) != std::string::npos) {
+                        v = to;                 // 谓语：含问题动词
                         continue;
                     }
-                    push("反思：挑「" + to + "」");
-                    if (selfRef) return "我" + to;
-                    return subj + to;
+                    if (w > ov) { ov = w; o = to; }   // 宾语：主语最强的非谓语出边
+                }
+                if (!v.empty()) {
+                    push("坍缩：谓语「" + v + "」宾语「" + o + "」");
+                    const std::string ans = (v == verb && !o.empty()) ? v + o : v;   // 光杆谓语才补宾语
+                    if (selfRef) return "我" + ans;
+                    return subj + ans;
                 }
             }
         }
