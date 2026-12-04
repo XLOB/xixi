@@ -17,10 +17,9 @@ int main(int argc, char** argv) {
     xixi::talk::LanguageCenter x(7);
 
     if (argc > 1) {
-        // 加载训练好的账本 + 字词表（PC 训练导出）
-        x.load(argv[1]);                        // brain.tsv
-        if (argc > 2) x.loadVocab(argv[2]);     // vocab.txt
-        std::cout << "已加载账本: " << argv[1] << "\n";
+        // 加载【编译好的】规律脑（brain.bin；文本版 brain.tsv 是中间产物，不入库）
+        x.loadBin(argv[1]);                       // brain.bin（二进制，含词表字典）
+        std::cout << "已加载规律脑: " << argv[1] << "\n";
     } else {
         // 内置最小芯（婴儿态：9 句 + 先天弧）
         for (const std::string& s : {
