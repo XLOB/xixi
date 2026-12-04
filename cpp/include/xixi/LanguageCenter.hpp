@@ -1,13 +1,13 @@
 // ============================================================================
-//  NodeTalk.hpp — 语言中枢（脑核的一个"感觉中枢"）
+//  LanguageCenter.hpp — 语言中枢（LC，NodeNeuron·Talk 项目产出的模块）
 //
 //  语言层掌握：字词表、语气、意图（填空问答）。吃"话"、出"话"。
 //  内部把话切成"墨迹"（概念序列）喂给脑核，再把脑的联想/结论组回话。
-//  脑核不认识切词、问词、语气——语言知识全在 Talk 这一层。
+//  脑核不认识切词、问词、语气——语言知识全在 LanguageCenter 这一层。
 // ============================================================================
 #pragma once
 
-#include "xixi/NodeBrain.hpp"
+#include "xixi/Brain.hpp"
 
 #include <cmath>
 #include <string>
@@ -16,10 +16,13 @@
 #include <vector>
 
 namespace xixi {
+namespace talk {
 
-class Talk {
+using Brain = ::xixi::brain::Brain;   // 语言中枢依赖脑核（只喂概念序列）
+
+class LanguageCenter {
 public:
-    explicit Talk(std::uint32_t seed = 7);
+    explicit LanguageCenter(std::uint32_t seed = 7);
 
     // 脑核直通（语言层是脑核的"嘴"）
     Brain& brain();
@@ -35,7 +38,7 @@ public:
     void loadVocab(const std::string& path);                    // 从文件加载字词表（每行一词）
     void learnWordClass();                                     // 词性学习：虚词标记判 形容词/动词
     std::string wordClass(const std::string& w) const;         // 返回 形容词/动词/名词
-    std::vector<std::string> compose(const std::string& s) const; // 组词：adj+n / verb+n 合成一个词
+    std::vector<std::string> compose(const std::string& s) const; // 组词：DP 词典切分（双轨）
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
@@ -64,4 +67,5 @@ private:
     double totalFreq() const;
 };
 
+}  // namespace talk
 }  // namespace xixi

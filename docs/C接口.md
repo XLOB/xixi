@@ -1,4 +1,4 @@
-# C 接口（NodeBrainC）
+﻿# C 接口（NodeBrainC）
 
 ## 是什么
 
@@ -10,7 +10,7 @@
 
 ```
 NodeBrainC 管：C 调用约定、字符串生命周期、错误码
-NodeBrainC 不管：语言处理、组词（那是 LC（NodeNeuron·Talk）/ WordCompose 的事）
+NodeBrainC 不管：语言处理、组词（那是 LanguageCenter（NodeNeuron·Talk）/ WordCompose 的事）
 ```
 
 ## 接口

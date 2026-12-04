@@ -1,12 +1,13 @@
 // ============================================================================
-//  NodeTalk.cpp — 语言中枢实现：切词 / 语气 / 意图(填空)，全在语言层。
+//  LanguageCenter.cpp — 语言中枢实现：切词 / 语气 / 意图(填空)，全在语言层。
 // ============================================================================
-#include "xixi/NodeTalk.hpp"
+#include "xixi/LanguageCenter.hpp"
 
 #include <algorithm>
 #include <fstream>
 
 namespace xixi {
+namespace talk {
 
 namespace {
 const std::unordered_set<std::string> kXuci = {
@@ -34,9 +35,9 @@ const std::unordered_set<std::string> kPlace = {
     "公园", "家里", "河边", "学校", "天上", "床上", "树下", "外面", "屋里"};
 }  // namespace
 
-Talk::Talk(std::uint32_t seed) : brain_(seed) { seedVocab(); }
+LanguageCenter::LanguageCenter(std::uint32_t seed) : brain_(seed) { seedVocab(); }
 
-void Talk::seedVocab() {
+void LanguageCenter::seedVocab() {
     for (const char* w : {"苹果", "香蕉", "西瓜", "葡萄", "面条", "鱼", "饭", "米饭",
                           "食物", "水果", "好吃", "爱吃", "甜", "睡觉", "睡着", "起床",
                           "床", "春天", "夏天", "秋天", "冬天", "下雨", "阳光", "小猫",
@@ -49,10 +50,10 @@ void Talk::seedVocab() {
         vocab_.insert(w);
 }
 
-Brain& Talk::brain() { return brain_; }
-const Brain& Talk::brain() const { return brain_; }
+Brain& LanguageCenter::brain() { return brain_; }
+const Brain& LanguageCenter::brain() const { return brain_; }
 
-void Talk::loadVocab(const std::string& path) {
+void LanguageCenter::loadVocab(const std::string& path) {
     std::ifstream in(path);
     std::string line;
     while (std::getline(in, line)) {
@@ -60,46 +61,46 @@ void Talk::loadVocab(const std::string& path) {
     }
 }
 
-std::string Talk::cleanStr(const std::string& s) {
+std::string LanguageCenter::cleanStr(const std::string& s) {
     std::string r;
     for (const char c : s) if (static_cast<unsigned char>(c) >= 0x80) r += c;
     return r;
 }
-std::vector<std::string> Talk::charsOf(const std::string& cs) {
+std::vector<std::string> LanguageCenter::charsOf(const std::string& cs) {
     std::vector<std::string> v;
     for (std::size_t i = 0; i + 2 < cs.size(); i += 3) v.push_back(cs.substr(i, 3));
     return v;
 }
-std::string Talk::backward(const std::vector<std::string>& ch, std::size_t i) const {
+std::string LanguageCenter::backward(const std::vector<std::string>& ch, std::size_t i) const {
     if (i >= 2 && candidates_.count(ch[i - 2] + ch[i - 1] + ch[i]))
         return ch[i - 2] + ch[i - 1] + ch[i];
     if (i >= 1 && candidates_.count(ch[i - 1] + ch[i]))
         return ch[i - 1] + ch[i];
     return ch[i];
 }
-std::string Talk::forward(const std::vector<std::string>& ch, std::size_t i) const {
+std::string LanguageCenter::forward(const std::vector<std::string>& ch, std::size_t i) const {
     if (i + 1 < ch.size() && candidates_.count(ch[i] + ch[i + 1]))
         return ch[i] + ch[i + 1];
     return ch[i];
 }
-double Talk::pmi(const std::string& a, const std::string& b, double N) const {
+double LanguageCenter::pmi(const std::string& a, const std::string& b, double N) const {
     const double pab = co_.count(a + b) ? co_.at(a + b) / N : 0.0;
     const double pa = freq_.count(a) ? freq_.at(a) / N : 0.0;
     const double pb = freq_.count(b) ? freq_.at(b) / N : 0.0;
     return (pab > 0 && pa > 0 && pb > 0) ? std::log(pab / (pa * pb)) : -99.0;
 }
-double Talk::ent(const std::unordered_map<std::string, double>& c) const {
+double LanguageCenter::ent(const std::unordered_map<std::string, double>& c) const {
     double t = 0.0; for (const auto& kv : c) t += kv.second;
     if (t == 0.0) return 0.0;
     double e = 0.0;
     for (const auto& kv : c) { const double p = kv.second / t; e -= p * std::log(p); }
     return e;
 }
-double Talk::totalFreq() const {
+double LanguageCenter::totalFreq() const {
     double n = 0.0; for (const auto& kv : freq_) n += kv.second; return n;
 }
 
-void Talk::learnWordClass() {
+void LanguageCenter::learnWordClass() {
     candidates_.clear(); adj_.clear(); verb_.clear(); result_.clear();
     const double N = totalFreq();
     static const std::string XUCI_TAIL = "了吧吗呢啊哦呀么";
@@ -131,13 +132,13 @@ void Talk::learnWordClass() {
     for (const auto& w : adj_) verb_.erase(w);   // adj ∩ verb = ∅（动词赢平局）
 }
 
-std::string Talk::wordClass(const std::string& w) const {
+std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";
     return "名词";
 }
 
-std::vector<std::string> Talk::compose(const std::string& s) const {
+std::vector<std::string> LanguageCenter::compose(const std::string& s) const {
     // 词典切分（DP 选候选词，双轨·铁律26）：3字/2字/单字，得分=PMI，取总和最优
     const auto ch = charsOf(cleanStr(s));
     const std::size_t n = ch.size();
@@ -174,7 +175,7 @@ std::vector<std::string> Talk::compose(const std::string& s) const {
     return path[n];
 }
 
-std::vector<std::string> Talk::tokenize(const std::string& s) const {
+std::vector<std::string> LanguageCenter::tokenize(const std::string& s) const {
     std::string cs;
     for (const char c : s)
         if (static_cast<unsigned char>(c) >= 0x80) cs += c;   // 保 UTF-8 多字节，丢 ASCII 标点
@@ -223,7 +224,7 @@ std::vector<std::string> Talk::tokenize(const std::string& s) const {
     return filtered;
 }
 
-void Talk::hear(const std::string& sentence) {
+void LanguageCenter::hear(const std::string& sentence) {
     brain_.hear(tokenize(sentence));
     brain_.hearEpisodic(sentence);   // 情景记忆：整句痕迹（回忆用）
     // v5 组词原料：存整句 + 字频 + 字对共现 + 左右语境（PMI/熵原料）
@@ -240,10 +241,10 @@ void Talk::hear(const std::string& sentence) {
     }
 }
 
-void Talk::weld(const std::string& a, const std::string& b, double w) { brain_.weld(a, b, w); }
-void Talk::weldCausal(const std::string& a, const std::string& b, double w) { brain_.weldCausal(a, b, w); }
+void LanguageCenter::weld(const std::string& a, const std::string& b, double w) { brain_.weld(a, b, w); }
+void LanguageCenter::weldCausal(const std::string& a, const std::string& b, double w) { brain_.weldCausal(a, b, w); }
 
-std::string Talk::judge(const std::string& statement) const {
+std::string LanguageCenter::judge(const std::string& statement) const {
     // 集合法：内容词两两都要"同句共现"过（整句库查，不是相邻）
     // "早上朝西边"错：因为"早上"和"西边"从没在同一句（早上配东边，西边配下午）
     auto toks = tokenize(statement);
@@ -264,7 +265,7 @@ std::string Talk::judge(const std::string& statement) const {
     return "对";
 }
 
-std::string Talk::ask(const std::string& question, std::vector<std::string>* reason) {
+std::string LanguageCenter::ask(const std::string& question, std::vector<std::string>* reason) {
     const auto toks = tokenize(question);
     auto push = [&](const std::string& s) { if (reason) reason->push_back(s); };
     push("听：" + question);
@@ -320,4 +321,5 @@ std::string Talk::ask(const std::string& question, std::vector<std::string>* rea
     return anchor + cands.front().first;
 }
 
+}  // namespace talk
 }  // namespace xixi

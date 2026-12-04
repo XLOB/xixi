@@ -19,6 +19,7 @@
 #include <vector>
 
 namespace xixi {
+namespace bin {
 
 struct BinEntry {
     std::string a, b;   // 词（F：只 a；E：a=整句）
@@ -30,8 +31,6 @@ struct BrainBin {
     std::vector<std::string> dict;                              // 词表字典
     std::unordered_map<char, std::vector<BinEntry>> sections;   // type → 条目
 };
-
-namespace bin {
 
 inline constexpr std::uint8_t KEY[] = "xixi-brain-v1";
 inline constexpr std::size_t KLEN = sizeof(KEY) - 1;

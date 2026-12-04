@@ -2,7 +2,7 @@
 //  cli.cpp — 兮兮 CLI 聊天机器人（最小形态）
 //  编译：g++ -std=c++17 -Os -s -I include src/cli.cpp src/NodeBrain.cpp src/NodeTalk.cpp -o xixi
 // ============================================================================
-#include "xixi/NodeTalk.hpp"
+#include "xixi/LanguageCenter.hpp"
 
 #include <iostream>
 #include <string>
@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     std::system("chcp 65001 >nul");
 #endif
-    xixi::Talk x(7);
+    xixi::talk::LanguageCenter x(7);
 
     if (argc > 1) {
         // 加载训练好的账本 + 字词表（PC 训练导出）

@@ -17,6 +17,8 @@
 #include <utility>
 
 namespace xixi {
+namespace talk {
+namespace compose {
 
 class WordCompose {
 public:
@@ -172,6 +174,8 @@ private:
     std::unordered_set<std::string> candidates_, adj_, verb_, result_;
 };
 
+}  // namespace compose
+}  // namespace talk
 }  // namespace xixi
 
 // ============================================================================
@@ -180,7 +184,7 @@ private:
 #ifdef WORDCOMPOSE_DEMO
 #include <iostream>
 int main() {
-    xixi::WordCompose wc;
+    xixi::talk::compose::WordCompose wc;
     // 语境多样（左右熵才>0）：每个词 3+ 种左语境和右语境
     for (auto s : {"摘红花", "红花漂亮", "买红花", "红花谢了", "这朵红花", "红花开了",
                    "一棵大树", "大树倒了", "看大树", "大树高", "那棵大树", "大树下",

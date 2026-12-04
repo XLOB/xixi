@@ -1,11 +1,11 @@
-#include "xixi/NodeTalk.hpp"
+#include "xixi/LanguageCenter.hpp"
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 
 int main() {
-    xixi::Talk t(7);
+    xixi::talk::LanguageCenter t(7);
     t.load(R"(C:\Users\lenovo\Desktop\xixi\data\brain.tsv)");
     t.loadVocab(R"(C:\Users\lenovo\Desktop\xixi\data\vocab.txt)");
     std::ifstream in(R"(C:\Users\lenovo\Documents\deepseek-harness\default-workspace\判断.tsv)");

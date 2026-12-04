@@ -3,13 +3,13 @@
 //  对外就是"会聊天的脑"：xixi_ask/xixi_hear/xixi_think 走语言层，xixi_rule/xixi_edge 直达脑核。
 // ============================================================================
 #include "xixi/NodeBrainC.h"
-#include "xixi/NodeTalk.hpp"
+#include "xixi/LanguageCenter.hpp"
 
 #include <cstdlib>
 #include <cstring>
 
 namespace {
-inline xixi::Talk* T(void* p) { return static_cast<xixi::Talk*>(p); }
+inline xixi::talk::LanguageCenter* T(void* p) { return static_cast<xixi::talk::LanguageCenter*>(p); }
 char* dup(const std::string& s) {
     char* p = static_cast<char*>(std::malloc(s.size() + 1));
     if (p) { std::memcpy(p, s.c_str(), s.size() + 1); }
@@ -18,7 +18,7 @@ char* dup(const std::string& s) {
 }  // namespace
 
 void* xixi_new(uint32_t seed) {
-    return new xixi::Talk(seed);
+    return new xixi::talk::LanguageCenter(seed);
 }
 
 void xixi_free(void* brain) {

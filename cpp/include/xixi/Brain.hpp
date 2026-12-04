@@ -1,8 +1,8 @@
 // ============================================================================
-//  xixi.hpp — 脑核（概念级，不碰语言）
+//  Brain.hpp — 脑核（NodeNeuron·Brain 项目，概念级，不碰语言）
 //
 //  脑只认"墨迹"（概念序列），不认识词、不认识语气、不认识切词。
-//  语言（NodeTalk）是它的一个"感觉中枢"：把话切成概念序列喂进来。
+//  语言中枢（LanguageCenter）是它的一个"感觉中枢"：把话切成概念序列喂进来。
 //
 //  三张表（一个图，多种算法）：
 //    pmi_     惊讶边（PMI 双向共现）→ 联想/比较
@@ -22,6 +22,7 @@
 #include <vector>
 
 namespace xixi {
+namespace brain {
 
 class Brain {
 public:
@@ -96,4 +97,5 @@ private:
     mutable std::mt19937 rng_;
 };
 
+}  // namespace brain
 }  // namespace xixi

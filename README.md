@@ -1,4 +1,4 @@
-# 兮兮（xixi）
+﻿# 兮兮（xixi）
 
 > 一个 58KB 的仿生脑——稀疏共现图 + 混沌扰动。**不是大语言模型。**
 
@@ -11,22 +11,22 @@
 | 层 | 名字 | 说明 |
 |---|---|---|
 | 家族 | **兮兮**（xixi） | 仿生脑家族 |
-| 项目 | **NodeNeuron·Talk**（代码里是 `NodeTalk`） | 大语言模型项目（中文友好语言模型） |
+| 项目 | **NodeNeuron·Talk**（代码里是 `LanguageCenter`） | 大语言模型项目（中文友好语言模型） |
 | 项目 | **NodeNeuron·Brain** | 脑核项目（hub + 六感官中枢） |
-| 模块 | **LC**（LanguageCenter） | 语言中枢：NodeNeuron·Talk 产出，插进 Brain 当六感官之一 |
+| 模块 | **LanguageCenter**（LanguageCenter） | 语言中枢：NodeNeuron·Talk 产出，插进 Brain 当六感官之一 |
 
 ## 架构：一个 hub + 六个感官
 
 ```
 NodeNeuron·Brain（hub）
-  ├─ LC 语言  ✅ 已实现（= NodeNeuron·Talk 主体）
-  ├─ VC 视觉  ⬜ 占位      ├─ AC 听觉  ⬜ 占位
-  ├─ TC 触觉  ⬜ 占位      ├─ OC 嗅觉  ⬜ 占位
-  └─ GC 味觉  ⬜ 占位
+  ├─ LanguageCenter 语言  ✅ 已实现（= NodeNeuron·Talk 主体）
+  ├─ VisualCenter 视觉  ⬜ 占位      ├─ AuditoryCenter 听觉  ⬜ 占位
+  ├─ TactileCenter 触觉  ⬜ 占位      ├─ OlfactoryCenter 嗅觉  ⬜ 占位
+  └─ GustatoryCenter 味觉  ⬜ 占位
 ```
 
 **六个中枢往同一个 hub 喂 = 多模态共现 = 语义的来源（铁律 25）。**
-所以"缺语义"的精确说法：只实现了 LC 一路，还缺另外五路感官。
+所以"缺语义"的精确说法：只实现了 LanguageCenter 一路，还缺另外五路感官。
 
 ## 核心理念（详见 [docs/铁律.md](docs/铁律.md)）
 
@@ -45,8 +45,8 @@ NodeNeuron·Brain（hub）
 
 ```
 cpp/
-  include/xixi/NodeBrain.hpp  脑核：概念级共现图（pmi/causal/ledger）
-  include/xixi/NodeTalk.hpp   LC：切词/组词/词性/问答
+  include/xixi/Brain.hpp  脑核：概念级共现图（pmi/causal/ledger）
+  include/xixi/LanguageCenter.hpp   LanguageCenter：切词/组词/词性/问答
   include/xixi/NodeBrainC.h   C 接口
   include/xixi/xixi_bin.h     规律脑二进制格式（解耦）
   src/                        实现 + cli
@@ -61,8 +61,8 @@ packages/
 ```bash
 # 桌面版（g++ C++17）
 g++ -std=c++17 -O2 -I cpp/include \
-    cpp/src/cli.cpp cpp/src/NodeTalk.cpp \
-    cpp/src/NodeBrain.cpp cpp/src/NodeBrainC.cpp -o xixi
+    cpp/src/cli.cpp cpp/src/LanguageCenter.cpp \
+    cpp/src/Brain.cpp cpp/src/NodeBrainC.cpp -o xixi
 
 # 组词模块 demo
 g++ -std=c++17 -O2 -I packages/wordcompose packages/wordcompose/demo.cpp -o wc_demo

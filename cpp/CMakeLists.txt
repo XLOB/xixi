@@ -7,8 +7,8 @@ set(CMAKE_C_STANDARD 11)
 
 # ---- 静态库（脑核 + 语言中枢，链接进进程内使用）----
 add_library(xixi STATIC
-    src/NodeBrain.cpp
-    src/NodeTalk.cpp)
+    src/Brain.cpp
+    src/LanguageCenter.cpp)
 target_include_directories(xixi PUBLIC include)
 
 # ---- C ABI 静态层（任何语言经 extern "C" 调用）----
@@ -19,8 +19,8 @@ target_link_libraries(xixi_c PUBLIC xixi)
 
 # ---- 动态库（SHARED：导出 C ABI，手机加载）----
 add_library(xixi_shared SHARED
-    src/NodeBrain.cpp
-    src/NodeTalk.cpp
+    src/Brain.cpp
+    src/LanguageCenter.cpp
     src/NodeBrainC.cpp)
 target_include_directories(xixi_shared PUBLIC include)
 target_compile_definitions(xixi_shared PRIVATE XIXI_BUILD_SHARED)

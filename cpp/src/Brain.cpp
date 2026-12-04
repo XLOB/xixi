@@ -1,8 +1,8 @@
 // ============================================================================
-//  xixi.cpp — 脑核实现。机制与 Python 原型逐一对应（2026-12-03 验证版）。
+//  Brain.cpp — 脑核实现。机制与 Python 原型逐一对应（2026-12-03 验证版）。
 //  只做概念级：共现 / PMI / 联想 / 因果 / 比较 / 留痕。不碰语言。
 // ============================================================================
-#include "xixi/NodeBrain.hpp"
+#include "xixi/Brain.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -10,6 +10,7 @@
 #include <sstream>
 
 namespace xixi {
+namespace brain {
 
 namespace {
 constexpr double kThetaConf = 0.25;   // 三态判定阈值（确定/犹豫）
@@ -70,7 +71,6 @@ static std::string stripPunct(const std::string& s) {
     std::string out;
     for (const char c : s) {
         if (static_cast<unsigned char>(c) < 0x80) continue;   // 丢 ASCII 标点
-        // 丢全角标点（。！？，、；："" 各 3 字节）
         out += c;
     }
     return out;
@@ -293,7 +293,7 @@ void Brain::load(const std::string& path) {
 }
 
 void Brain::loadBin(const std::string& path) {
-    const xixi::BrainBin bin = xixi::bin::read(path);   // 解耦：格式层读，脑核映射
+    const xixi::bin::BrainBin bin = xixi::bin::read(path);   // 解耦：格式层读，脑核映射
     for (const auto& [t, vec] : bin.sections) {
         if (t == 'D' || t == 'E') continue;
         for (const auto& e : vec) {
@@ -322,4 +322,5 @@ double Brain::rule(const std::string& a, const std::string& b) const {
     return jt == it->second.end() ? 0.0 : jt->second;
 }
 
+}  // namespace brain
 }  // namespace xixi

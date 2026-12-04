@@ -2,7 +2,7 @@
 //  main.cpp — 演示 + 判决（脑核与语言中枢分层后）
 //  编译：g++ -std=c++17 -O2 -I include src/main.cpp src/xixi.cpp src/NodeTalk.cpp -o xixi
 // ============================================================================
-#include "xixi/NodeTalk.hpp"
+#include "xixi/LanguageCenter.hpp"
 
 #include <iostream>
 #include <string>
@@ -12,7 +12,7 @@ int main() {
 #ifdef _WIN32
     std::system("chcp 65001 >nul");
 #endif
-    xixi::Talk t(7);
+    xixi::talk::LanguageCenter t(7);
 
     // ---- 训练：听小学课文 + 幼儿句（语言层切词 → 脑核长边）----
     for (const std::string& s : {
@@ -83,7 +83,7 @@ int main() {
 
     // ---- 存档往返 ----
     t.save("brain_export.tsv");
-    xixi::Talk t2(0);
+    xixi::talk::LanguageCenter t2(0);
     t2.load("brain_export.tsv");
     std::cout << "\n存档往返: 原 " << t.brain().nodeCount() << " 节点 / " << t.brain().ruleCount()
               << " 规律 → 载入 " << t2.brain().nodeCount() << " 节点 / " << t2.brain().ruleCount()
