@@ -54,6 +54,10 @@ NodeNeuron·Brain（hub）
 
 每份含：是什么 / 负责什么 / 接口 / 机制 / 状态（含占位项）：[docs/README.md](docs/README.md)
 
+**模块总索引（哪些稳定、哪些在验证、怎么配合）：[docs/模块索引.md](docs/模块索引.md)**
+
+**设计稿（边聊边记的 25 条决策）：[docs/设计稿_语言结构.md](docs/设计稿_语言结构.md)**
+
 ## 目录
 
 ```
