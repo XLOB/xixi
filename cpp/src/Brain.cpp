@@ -1,4 +1,4 @@
-// Copyright (C) 2026 XLOB
+﻿// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -299,6 +299,7 @@ void Brain::load(const std::string& path) {
         else if (kind == "Y") advWords_.insert(a);       // 状语
         else if (kind == "V") verbWords_.insert(a);      // 动词
         else if (kind == "B") resultWords_.insert(a);    // 补语
+        else if (kind == "O") objectPairs_[a].insert(b);   // 动宾搭配
     }
 }
 
@@ -317,6 +318,7 @@ void Brain::loadBin(const std::string& path) {
             else if (t == 'Y') advWords_.insert(e.a);
             else if (t == 'V') verbWords_.insert(e.a);
             else if (t == 'B') resultWords_.insert(e.a);
+            else if (t == 'O') objectPairs_[e.a].insert(e.b);
         }
     }
     const auto it = bin.sections.find('E');

@@ -229,33 +229,46 @@ std::string LanguageCenter::expand(const std::string& topic, int level) {
     std::string subj = base.from;
     std::string po = base.to;                  // 谓语+宾语（分词常粘在一起）
 
-    // 拆 谓语 / 宾语：po 的最长动词前缀是谓语，剩下的是宾语
+    // 拆 谓语 / 宾语：
+    //   ① 先查"动宾搭配表"（用户给的 100 句标注）——能在表里找到就信表
+    //   ② 找不到再退回"最长动词前缀"（词性启发）
     std::string verb, obj = po;
-    const auto& verbs = brain_.verbWords();
-    std::size_t bl = 0;
-    for (const auto& v : verbs)
-        if (v.size() < po.size() && po.compare(0, v.size(), v) == 0 && v.size() > bl) bl = v.size();
-    if (bl) { verb = po.substr(0, bl); obj = po.substr(bl); }
-    else { obj.clear(); }                      // 没拆出动词 → po 整个当谓语，宾语为空
+    {
+        const auto& pairs = brain_.objectPairs();
+        for (std::size_t cut = 3; cut + 3 <= po.size(); cut += 3) {
+            const std::string v = po.substr(0, cut);
+            const std::string o = po.substr(cut);
+            const auto it = pairs.find(v);
+            if (it != pairs.end() && it->second.count(o)) { verb = v; obj = o; break; }
+        }
+    }
+    if (verb.empty()) {
+        const auto& verbs = brain_.verbWords();
+        std::size_t bl = 0;
+        for (const auto& v : verbs)
+            if (v.size() < po.size() && po.compare(0, v.size(), v) == 0 && v.size() > bl) bl = v.size();
+        if (bl) { verb = po.substr(0, bl); obj = po.substr(bl); }
+        else { obj.clear(); }
+    }                      // 没拆出动词 → po 整个当谓语，宾语为空
 
-    // 定语（L3+）：与主语强关联的形容词
+    // 定语（L3+）：与主语强关联的形容词（阈值 2.0，不是"沾边就挂"）
     std::string attr;
     if (level >= 3) {
-        double bw = 0.0;
+        double bw = 2.0;
         for (const auto& a : brain_.adjWords()) {
             const double w = brain_.edge(subj, a);
             if (w > bw) { bw = w; attr = a; }
         }
     }
-    // 状语 / 补语（L4+）：与谓语强关联的状语 / 补语
+    // 状语 / 补语（L4+）：与谓语强关联（阈值 2.0）
     std::string adv, res;
     if (level >= 4 && !verb.empty()) {
-        double bw = 0.0;
+        double bw = 2.0;
         for (const auto& a : brain_.advWords()) {
             const double w = brain_.edge(verb, a);
             if (w > bw) { bw = w; adv = a; }
         }
-        bw = 0.0;
+        bw = 2.0;
         for (const auto& b : brain_.resultWords()) {
             const double w = brain_.edge(verb, b);
             if (w > bw) { bw = w; res = b; }

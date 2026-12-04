@@ -1,4 +1,4 @@
-// Copyright (C) 2026 XLOB
+﻿// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -99,6 +99,10 @@ public:
     const std::unordered_set<std::string>& advWords() const { return advWords_; }
     const std::unordered_set<std::string>& verbWords() const { return verbWords_; }
     const std::unordered_set<std::string>& resultWords() const { return resultWords_; }
+    // 动宾搭配（谓语 → 宾语）：主谓宾切分用
+    const std::unordered_map<std::string, std::unordered_set<std::string>>& objectPairs() const {
+        return objectPairs_;
+    }
 
 private:
     std::string nextStep(const std::string& cur,
@@ -108,6 +112,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, double>> causal_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> narrative_;  // 叙事弧
     std::unordered_set<std::string> adjWords_, advWords_, verbWords_, resultWords_;  // 词性
+    std::unordered_map<std::string, std::unordered_set<std::string>> objectPairs_;  // 动宾搭配
     std::unordered_map<std::string, std::unordered_map<std::string, double>> ledger_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> raw_;
     std::unordered_map<std::string, double> freq_;
