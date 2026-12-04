@@ -31,7 +31,7 @@ void Brain::hear(const std::vector<std::string>& concepts) {
         const auto& b = concepts[i + 1];
         raw_[a][b] += 1.0;         // 双向共现（联想不辨方向）
         raw_[b][a] += 1.0;
-        causal_[a][b] += 1.0;      // 有向时序（先因后果——档案）
+        causal_[a][b] += 1.0;      // 有向时序（先因后果）：存次数，用的时候直接比大小
         totalPairs_ += 2;
     }
     finalize();
@@ -182,15 +182,7 @@ void Brain::finalize() {
             if (mi > 0) pmi_[a][b] = mi;
         }
     }
-    for (auto& [a, d] : causal_) {
-        for (auto& [b, c] : d) {
-            const double p_ab = c / nPair;
-            const double pa = freq_[a] / nTok;
-            const double pb = freq_[b] / nTok;
-            const double mi = p_ab > 0 ? std::log(p_ab / (pa * pb)) : -99.0;
-            c = mi > 0 ? mi : 0.0;
-        }
-    }
+    // 注意：causal_ 不 PMI 化——它只存"先后次数"，用的时候按次数比大小（因果=时序，不是共现强度）
 }
 
 void Brain::summarize(double threshold) {

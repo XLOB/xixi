@@ -97,6 +97,11 @@ public:
                              std::unordered_map<std::string, double>>& causal() const {
         return causal_;
     }
+    // 原始共现计数（双向，未 PMI 化）：具身"经历"读它，避免 causal 被 PMI 磨没的 bug
+    const std::unordered_map<std::string,
+                             std::unordered_map<std::string, double>>& raw() const {
+        return raw_;
+    }
     // 叙事弧（上一句末词 → 下一句首词）：写长篇用
     const std::unordered_map<std::string,
                              std::unordered_map<std::string, double>>& narrative() const {
