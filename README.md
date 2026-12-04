@@ -6,6 +6,19 @@
 
 **中文原生**：虚词当语法标记、字级共现、组词省略——从中文骨头上长出来，不是英文模型汉化。
 
+## 论文
+
+这些想法不是空降的，背后有两篇论文打底：
+
+- **NodeNeuron：基于图拓扑与扩散检索的轻量认知模型**（xhympg，2026-09）
+  [DOI: 10.5281/zenodo.22975265](https://doi.org/10.5281/zenodo.22975265)
+  节点 + 边、元概念、绑定、扩散检索、睡眠修剪。认知不必是矩阵乘法，可以像生物一样用信号扩散来思考。
+- **ChaosNeuron：熵增作为认知动力学——一种产生新颖性与容忍不确定性的范式**
+  [DOI: 10.5281/zenodo.22972712](https://doi.org/10.5281/zenodo.22972712)
+  给这套结构提供"动力"：熵增让系统产生新颖性、容忍不确定性。
+
+> 结构（NodeNeuron）+ 动力（ChaosNeuron）= 兮兮。
+
 ## 命名三层
 
 | 层 | 名字 | 说明 |
@@ -13,7 +26,7 @@
 | 家族 | **兮兮**（xixi） | 仿生脑家族 |
 | 项目 | **NodeNeuron·Talk**（代码里是 `LanguageCenter`） | 大语言模型项目（中文友好语言模型） |
 | 项目 | **NodeNeuron·Brain** | 脑核项目（hub + 六感官中枢） |
-| 模块 | **LanguageCenter**（LanguageCenter） | 语言中枢：NodeNeuron·Talk 产出，插进 Brain 当六感官之一 |
+| 模块 | **LanguageCenter** | 语言中枢：NodeNeuron·Talk 产出，插进 Brain 当六感官之一 |
 
 ## 架构：一个 hub + 六个感官
 
@@ -94,4 +107,4 @@ Copyright (C) 2026 XLOB
 > the terms of the GNU General Public License as published by the Free Software
 > Foundation, either version 3 of the License, or (at your option) any later version.
 
-传染式开源：改我的代码，你的衍生作品也必须开源——防"偷跑独占"。
+简单说：欢迎随便用、随便改、随便商用，只希望大家守一件事——开源的东西继续开源，这样所有人都能站在彼此的肩膀上往前走。
