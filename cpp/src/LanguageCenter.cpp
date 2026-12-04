@@ -756,6 +756,21 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
         return "因为" + inc.front().first;
     }
 
+    // 是字句：X是什么（动物）→ X是[身份]
+    if (qw == "什么" && question.find("是") != std::string::npos) {
+        push("是字句：问身份");
+        if (selfRef) return "我是" + self_;              // 你是什么 → 我是小猫
+        // 非自我：主语是什么 → 查账本给个候选
+        const std::string subj = toks.empty() ? std::string() : toks.front();
+        const auto& lg = brain_.ledger();
+        if (subj != qw && lg.count(subj)) {
+            auto cs = std::vector<std::pair<std::string, double>>(lg.at(subj).begin(), lg.at(subj).end());
+            std::sort(cs.begin(), cs.end(), [](auto& a, auto& b) { return a.second > b.second; });
+            return subj + "是" + cs.front().first;
+        }
+        return "（不知道）";
+    }
+
     std::string anchor = qi > 0 ? toks[qi - 1]
                          : (qi + 1 < toks.size() ? toks[qi + 1] : std::string());
     const std::string subject = (qi > 0 && toks[0] != qw) ? toks[0] : std::string();
@@ -779,6 +794,15 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
         if (cands.empty()) cands = keep;
     }
     if (cands.empty()) return "（不知道）";
+    // 主语过滤（论元约束的共现版）：候选既要跟锚点共现，也要跟主语共现
+    //   小猫 吃 → 猫粮（小猫∩吃都有）；草（只跟"吃"，不跟"小猫"）被滤掉
+    if (!subject.empty() && subject != anchor) {
+        const auto keep = cands; cands.clear();
+        for (const auto& [x, v] : keep)
+            if (brain_.edge(subject, x) > 0.0 || brain_.rule(subject, x) > 0.0)
+                cands.emplace_back(x, v);
+        if (cands.empty()) cands = keep;   // 交集为空就退回，别误伤
+    }
     push("联想候选：" + cands.front().first);
     if (selfRef) {                                   // 从"我"出发回答（第一人称）
         if (qw == "谁") return "我是" + cands.front().first;   // 我是小猫
