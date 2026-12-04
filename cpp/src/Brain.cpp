@@ -123,21 +123,34 @@ std::string Brain::recall(const std::string& stem) const {
 std::vector<Brain::Event> Brain::story(const std::string& topic, int maxEvents) const {
     std::vector<Event> events;
     if (topic.empty()) return events;
+    // 判据：动作必须是"动词性"的（词性表里有动词前缀），否则不许当事件
+    auto isVerbish = [&](const std::string& w) {
+        if (w.empty()) return false;
+        for (const auto& v : verbWords_)
+            if (v.size() <= w.size() && w.compare(0, v.size(), v) == 0) return true;
+        return false;
+    };
+
     std::unordered_set<std::string> used{topic};
     std::string cur = topic;
     for (int k = 0; k < maxEvents; ++k) {
         const auto it = causal_.find(cur);
         if (it == causal_.end()) break;
-        std::string best;
-        double bw = 0.0;
+        std::string best, fallback;
+        double bw = 0.0, fbw = 0.0;
         for (const auto& kv : it->second) {
             if (used.count(kv.first) || kv.second < 1.5) continue;
             double score = kv.second;
             const auto jt = narrative_.find(kv.first);
             if (jt != narrative_.end() && !jt->second.empty()) score += 5.0;  // 能接上叙事
+            if (score > fbw) { fbw = score; fallback = kv.first; }
+            if (!isVerbish(kv.first)) continue;          // ← 判据：动作必须是动词
             if (score > bw) { bw = score; best = kv.first; }
         }
-        if (best.empty()) break;
+        if (best.empty()) {
+            if (fallback.empty()) break;
+            best = fallback;      // 没有符合判据的，才退回最强边（并标记）
+        }
         Event e;
         e.subject = cur;
         e.action = best;
