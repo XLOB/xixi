@@ -695,6 +695,17 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
             t = topic;
         }
     }
+    // 自我概念：你/您 → 我自己（思维链的起点：兮兮知道"我是谁"）
+    bool selfRef = false;
+    if (!self_.empty()) {
+        for (auto& t : toks) {
+            if (t == "你" || t == "您") {
+                push("你→我（自我：「" + self_ + "」）");
+                t = self_;
+                selfRef = true;
+            }
+        }
+    }
     context_.pushTurn(toks);                       // 队列：记这一轮
     // 栈：只在引入【新实体】时更新话题（不是代词、≥2 字、不等于当前话题）
     if (!toks.empty()) {
@@ -769,6 +780,10 @@ std::string LanguageCenter::ask(const std::string& question, std::vector<std::st
     }
     if (cands.empty()) return "（不知道）";
     push("联想候选：" + cands.front().first);
+    if (selfRef) {                                   // 从"我"出发回答（第一人称）
+        if (qw == "谁") return "我是" + cands.front().first;   // 我是小猫
+        return "我" + anchor + cands.front().first;            // 我爱吃猫粮
+    }
     return anchor + cands.front().first;
 }
 

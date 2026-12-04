@@ -72,6 +72,10 @@ public:
     ContextLinker& context() { return context_; }
     const ContextLinker& context() const { return context_; }
 
+    // 自我概念（思维链的起点）：兮兮知道自己是谁
+    void setSelf(const std::string& s) { self_ = s; }
+    const std::string& self() const { return self_; }
+
     // 向量（七零件之一）：从话题出发走一条目的路径，并渲染成句
     Vector speakVector(const std::string& topic, std::string* trace = nullptr) const;
     std::string speak(const std::string& topic);
@@ -104,6 +108,7 @@ private:
     Brain brain_;
     ContextLinker context_;   // 上下文联系器（栈 + 队列）
     Vectorizer vectorizer_;   // 向量器（句向量 / 目的向量 / 出句）
+    std::string self_;        // 自我概念（"我是谁"；空 = 还没自我）
     std::unordered_map<std::string, std::vector<std::string>> genres_;  // 体裁 → 槽序列
     std::unordered_set<std::string> vocab_;   // 字词表（语言知识，脑核没有）
     // v5 组词：候选词(PMI+熵+虚词尾过滤) + 词级标记 + DP 词典切分（双轨，铁律26）

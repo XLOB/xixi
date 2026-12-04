@@ -19,7 +19,9 @@ int main(int argc, char** argv) {
     if (argc > 1) {
         // 加载【编译好的】规律脑（brain.bin；文本版 brain.tsv 是中间产物，不入库）
         x.loadBin(argv[1]);                       // brain.bin（二进制，含词表字典）
-        std::cout << "已加载规律脑: " << argv[1] << "\n";
+        if (argc > 2) x.setSelf(argv[2]);         // 自我概念：兮兮是谁（默认小猫）
+        else x.setSelf("小猫");
+        std::cout << "已加载规律脑: " << argv[1] << "（自我：" << x.self() << "）\n";
     } else {
         // 内置最小芯（婴儿态：9 句 + 先天弧）
         for (const std::string& s : {
