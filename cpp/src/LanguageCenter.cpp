@@ -144,10 +144,10 @@ void LanguageCenter::learnWordClass() {
 Vector LanguageCenter::speakVector(const std::string& topic, std::string* trace) const {
     // 先走因果弧（有向、真时序；A→B→C 三个点，边要够强）
     Vector v = vectorizer_.fromStart(topic, brain_.causal(), 2, 1.5);
-    if (trace) *trace = "向量(因果) " + std::to_string(v.path.size()) + " 点";
+    if (trace) *trace = "向量(因果) " + vectorizer_.purpose(v);
     if (!v.valid()) {          // 走不通再走账本（规律）
         v = vectorizer_.fromStart(topic, brain_.ledger(), 2, 1.0);
-        if (trace) *trace = "向量(账本) " + std::to_string(v.path.size()) + " 点";
+        if (trace) *trace = "向量(账本) " + vectorizer_.purpose(v);
     }
     return v;
 }
@@ -158,10 +158,19 @@ std::string LanguageCenter::speak(const std::string& topic) {
     return vectorizer_.render(v);
 }
 
-// 长篇（基础版）：句链 —— 句内走因果弧成句，句末走叙事弧进下一句
-//   一句话 = 一个小向量（主语经谓语到宾语）
-//   一段话 = 多句串起来（上一句末词 --叙事弧--> 下一句首词）
+// 长篇（基础版）：小向量 → 大向量
+//   ① 每句一个小向量（A 经 B 到 C）
+//   ② 小向量按叙事弧顺序排好
+//   ③ 拼成一个大向量（起点=首句起点，终点=末句终点）
+//   ④ 渲染大向量 = 一段话；多个大向量再拼 = 一篇（aggregate 可递归）
 std::string LanguageCenter::write(const std::string& topic) {
+    const Vector paragraph = writeVector(topic);
+    if (!paragraph.valid()) return "（不知道）";
+    return vectorizer_.render(paragraph);
+}
+
+// 长篇的向量结构：小向量（句）→ 大向量（段）→ 可继续往上（篇）
+Vector LanguageCenter::writeVector(const std::string& topic) const {
     // 句内走一步；有叙事弧接续的候选加权，让路径留在"故事世界"里
     auto step = [&](const std::string& cur) -> std::string {
         const auto it = brain_.causal().find(cur);
@@ -179,15 +188,16 @@ std::string LanguageCenter::write(const std::string& topic) {
         return best;
     };
 
-    std::string out;
+    std::vector<Vector> sentences;          // 小向量们
     std::string cur = topic;
     std::unordered_set<std::string> used;
     for (int k = 0; k < 4; ++k) {
         const std::string next = step(cur);
-        if (next.empty()) break;
-        const std::string sentence = cur + next;
-        if (used.count(next)) break;              // 不重复
-        out += sentence + "。";
+        if (next.empty() || used.count(next)) break;
+        Vector sent;                        // 一句 = 一个小向量
+        sent.from = cur;
+        sent.to = next;
+        sentences.push_back(sent);
         used.insert(cur); used.insert(next);
         // 句末走叙事弧，进入下一句开头
         const auto it = brain_.narrative().find(next);
@@ -199,7 +209,8 @@ std::string LanguageCenter::write(const std::string& topic) {
         if (nxt.empty() || used.count(nxt)) break;
         cur = nxt;
     }
-    return out.empty() ? "（不知道）" : out;
+    if (sentences.empty()) return {};
+    return vectorizer_.aggregate(sentences);   // 小向量 → 大向量（起点=首，终点=末）
 }
 
 std::string LanguageCenter::wordClass(const std::string& w) const {

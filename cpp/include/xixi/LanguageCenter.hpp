@@ -64,6 +64,8 @@ public:
     std::string speak(const std::string& topic);
     // 长篇（基础版）：总分总 —— 总（主向量）+ 分（各点展开）+ 总（收回话题）
     std::string write(const std::string& topic);
+    // 长篇的向量结构（可递归）：段向量 → 句向量
+    Vector writeVector(const std::string& topic) const;
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
