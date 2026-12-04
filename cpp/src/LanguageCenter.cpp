@@ -137,6 +137,27 @@ void LanguageCenter::learnWordClass() {
     for (const auto& w : adj_) verb_.erase(w);   // adj ∩ verb = ∅（动词赢平局）
 }
 
+// ============================================================================
+//  向量：从话题出发，沿有向边走一条"目的"路径（A→B→C），再渲染成句。
+//  设计（2026-12-04 用户定）：一句话 = 主语经谓语到宾语；段/篇 = 小向量聚合成大向量。
+// ============================================================================
+Vector LanguageCenter::speakVector(const std::string& topic, std::string* trace) const {
+    // 先走因果弧（有向、真时序；A→B→C 三个点，边要够强）
+    Vector v = vectorizer_.fromStart(topic, brain_.causal(), 2, 1.5);
+    if (trace) *trace = "向量(因果) " + std::to_string(v.path.size()) + " 点";
+    if (!v.valid()) {          // 走不通再走账本（规律）
+        v = vectorizer_.fromStart(topic, brain_.ledger(), 2, 1.0);
+        if (trace) *trace = "向量(账本) " + std::to_string(v.path.size()) + " 点";
+    }
+    return v;
+}
+
+std::string LanguageCenter::speak(const std::string& topic) {
+    const Vector v = speakVector(topic);
+    if (!v.valid()) return "（不知道）";
+    return vectorizer_.render(v);
+}
+
 std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";

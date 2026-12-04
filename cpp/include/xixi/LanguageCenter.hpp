@@ -12,6 +12,7 @@
 
 #include "xixi/Brain.hpp"
 #include "xixi/ContextLinker.hpp"
+#include "xixi/Vectorizer.hpp"
 
 #include <cmath>
 #include <string>
@@ -58,6 +59,10 @@ public:
     ContextLinker& context() { return context_; }
     const ContextLinker& context() const { return context_; }
 
+    // 向量（七零件之一）：从话题出发走一条目的路径，并渲染成句
+    Vector speakVector(const std::string& topic, std::string* trace = nullptr) const;
+    std::string speak(const std::string& topic);
+
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
     void weldCausal(const std::string& a, const std::string& b, double w = 10.0);
@@ -68,6 +73,7 @@ public:
 private:
     Brain brain_;
     ContextLinker context_;   // 上下文联系器（栈 + 队列）
+    Vectorizer vectorizer_;   // 向量器（句向量 / 目的向量 / 出句）
     std::unordered_set<std::string> vocab_;   // 字词表（语言知识，脑核没有）
     // v5 组词：候选词(PMI+熵+虚词尾过滤) + 词级标记 + DP 词典切分（双轨，铁律26）
     std::vector<std::string> sentences_;                    // 听的整句（词级标记原料）

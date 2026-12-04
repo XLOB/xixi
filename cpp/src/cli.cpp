@@ -44,7 +44,20 @@ int main(int argc, char** argv) {
         if (line == "exit" || line == "quit" || line == "退出") break;
         if (line.empty()) { std::cout << "> " << std::flush; continue; }
         std::string ans;
-        if (line.find("（") != std::string::npos || line.find("(") != std::string::npos)
+        if (line.rfind("说", 0) == 0) {
+            // "说 <话题>" → 向量出句（自由生成：主语经谓语到宾语）
+            std::string t;
+            for (const char c : line.substr(3))
+                if (static_cast<unsigned char>(c) >= 0x80) t += c;
+            while (t.size() >= 3) {   // 去掉末尾标点
+                const std::string last = t.substr(t.size() - 3, 3);
+                if (last == "。" || last == "！" || last == "？" || last == "，" ||
+                    last == "、" || last == "；" || last == "：")
+                    t.erase(t.size() - 3);
+                else break;
+            }
+            ans = x.speak(t);
+        } else if (line.find("（") != std::string::npos || line.find("(") != std::string::npos)
             ans = x.cloze(line);     // 情景填空（回忆）
         else
             ans = x.ask(line);       // 语义问答（联想）

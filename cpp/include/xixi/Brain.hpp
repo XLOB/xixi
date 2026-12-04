@@ -84,6 +84,11 @@ public:
                              std::unordered_map<std::string, double>>& ledger() const {
         return ledger_;
     }
+    // 因果弧（有向时序）：向量出句用
+    const std::unordered_map<std::string,
+                             std::unordered_map<std::string, double>>& causal() const {
+        return causal_;
+    }
 
 private:
     std::string nextStep(const std::string& cur,
