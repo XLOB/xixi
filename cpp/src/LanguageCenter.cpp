@@ -294,9 +294,28 @@ std::string LanguageCenter::judge(const std::string& statement) const {
 }
 
 std::string LanguageCenter::ask(const std::string& question, std::vector<std::string>* reason) {
-    const auto toks = tokenize(question);
+    auto toks = tokenize(question);
     auto push = [&](const std::string& s) { if (reason) reason->push_back(s); };
     push("听：" + question);
+
+    // 上下文联系器：代词（它/他/她）→ 当前话题（栈顶优先，其次上文实体）
+    static const std::unordered_set<std::string> kPron3 = {
+        "它", "他", "她", "它们", "他们", "她们"};
+    const std::string topic = context_.subject().empty() ? context_.lastEntity()
+                                                         : context_.subject();
+    for (auto& t : toks) {
+        if (kPron3.count(t) && !topic.empty()) {
+            push("代词「" + t + "」→「" + topic + "」(话题)");
+            t = topic;
+        }
+    }
+    context_.pushTurn(toks);                       // 队列：记这一轮
+    // 栈：只在引入【新实体】时更新话题（不是代词、≥2 字、不等于当前话题）
+    if (!toks.empty()) {
+        const std::string& first = toks.front();
+        if (first.size() >= 6 && !kPron3.count(first) && first != context_.subject())
+            context_.pushSubject(first);
+    }
 
     // 语气解析：招呼 → 回招呼（不查账本，也不倒联想池）
     const Tone tone = parseTone(question);

@@ -11,6 +11,7 @@
 #pragma once
 
 #include "xixi/Brain.hpp"
+#include "xixi/ContextLinker.hpp"
 
 #include <cmath>
 #include <string>
@@ -53,6 +54,10 @@ public:
     };
     Tone parseTone(const std::string& s) const;
 
+    // 上下文联系器（栈 + 队列）：多轮记忆 / 代词消解
+    ContextLinker& context() { return context_; }
+    const ContextLinker& context() const { return context_; }
+
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);
     void weldCausal(const std::string& a, const std::string& b, double w = 10.0);
@@ -62,6 +67,7 @@ public:
 
 private:
     Brain brain_;
+    ContextLinker context_;   // 上下文联系器（栈 + 队列）
     std::unordered_set<std::string> vocab_;   // 字词表（语言知识，脑核没有）
     // v5 组词：候选词(PMI+熵+虚词尾过滤) + 词级标记 + DP 词典切分（双轨，铁律26）
     std::vector<std::string> sentences_;                    // 听的整句（词级标记原料）
