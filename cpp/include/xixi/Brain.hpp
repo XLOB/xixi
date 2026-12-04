@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 XLOB
+// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -111,6 +111,8 @@ public:
     const std::unordered_map<std::string, std::unordered_set<std::string>>& objectPairs() const {
         return objectPairs_;
     }
+    // 词表字典（brain.bin 里的 D 段）：切词用，别让语言中枢另读一份词表
+    const std::unordered_set<std::string>& words() const { return words_; }
 
 private:
     std::string nextStep(const std::string& cur,
@@ -121,6 +123,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, double>> narrative_;  // 叙事弧
     std::unordered_set<std::string> adjWords_, advWords_, verbWords_, resultWords_;  // 词性
     std::unordered_map<std::string, std::unordered_set<std::string>> objectPairs_;  // 动宾搭配
+    std::unordered_set<std::string> words_;   // 词表字典（brain.bin 的 D 段）
     std::unordered_map<std::string, std::unordered_map<std::string, double>> ledger_;
     std::unordered_map<std::string, std::unordered_map<std::string, double>> raw_;
     std::unordered_map<std::string, double> freq_;

@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 XLOB
+// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -375,6 +375,8 @@ void Brain::loadBin(const std::string& path) {
     const auto it = bin.sections.find('E');
     if (it != bin.sections.end())
         for (const auto& e : it->second) episodes_.push_back(e.a);
+    // 词表字典（D 段）：存进 words_，语言中枢切词用它，不再另读 vocab.txt
+    for (const auto& w : bin.dict) words_.insert(w);
 }
 
 double Brain::edge(const std::string& a, const std::string& b) const {

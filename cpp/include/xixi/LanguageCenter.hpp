@@ -102,7 +102,10 @@ public:
     std::vector<std::string> think(const std::string& start) { return brain_.think(start); }
     void save(const std::string& p) const { brain_.save(p); }
     void load(const std::string& p) { brain_.load(p); }
-    void loadBin(const std::string& p) { brain_.loadBin(p); }   // 读规律脑二进制
+    void loadBin(const std::string& p) {
+        brain_.loadBin(p);
+        vocab_ = brain_.words();   // 词表字典从 bin 里拿，不必另读 vocab.txt
+    }
 
 private:
     Brain brain_;
