@@ -14,11 +14,10 @@ build/
 .vscode/
 *.user
 
-# 生成的规律脑（由 python/思考脑/导出.py + 序列化.py 生成，不入库）
+# 未编译的脑子（明文文本）+ 字词表中间产物：本地留，不入库
 data/brain.tsv
-data/brain.bin
 data/vocab.txt
-# 结构.tsv / 词性.tsv / 体裁结构.tsv 是手写的结构数据，属于源码，要入库
+# brain.bin 是编译过的脑子（XOR 混淆），可以入库
 
 # Python 缓存
 __pycache__/
