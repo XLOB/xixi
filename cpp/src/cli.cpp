@@ -1,3 +1,6 @@
+// Copyright (C) 2026 XLOB
+// 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
+
 // ============================================================================
 //  cli.cpp — 兮兮 CLI 聊天机器人（最小形态）
 //  编译：g++ -std=c++17 -Os -s -I include src/cli.cpp src/NodeBrain.cpp src/NodeTalk.cpp -o xixi

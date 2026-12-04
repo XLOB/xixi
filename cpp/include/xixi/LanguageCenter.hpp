@@ -1,3 +1,6 @@
+// Copyright (C) 2026 XLOB
+// 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
+
 // ============================================================================
 //  LanguageCenter.hpp — 语言中枢（LC，NodeNeuron·Talk 项目产出的模块）
 //

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 XLOB
+// 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
+
 // ============================================================================
 //  main.cpp — 演示 + 判决（脑核与语言中枢分层后）
 //  编译：g++ -std=c++17 -O2 -I include src/main.cpp src/xixi.cpp src/NodeTalk.cpp -o xixi

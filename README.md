@@ -88,7 +88,7 @@ g++ -std=c++17 -O2 -I packages/wordcompose packages/wordcompose/demo.cpp -o wc_d
 
 **GPL-3.0-or-later** —— 完整法律正文见 [LICENSE](LICENSE)。
 
-Copyright (C) 2026 兮兮（xixi）项目作者
+Copyright (C) 2026 XLOB
 
 > This program is free software: you can redistribute it and/or modify it under
 > the terms of the GNU General Public License as published by the Free Software

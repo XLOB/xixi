@@ -1,3 +1,6 @@
+// Copyright (C) 2026 XLOB
+// 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
+
 /* mcu_test_lib.c — 验证 .c 实现版（xixi_mcu_lib.h + xixi_mcu.c） */
 #include "xixi_talk_lib.h"
 #include <stdio.h>

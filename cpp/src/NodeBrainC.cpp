@@ -1,3 +1,6 @@
+// Copyright (C) 2026 XLOB
+// 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
+
 // ============================================================================
 //  xixiC.cpp — C ABI 实现：薄封装，把"语言中枢 + 脑核"藏在 void* 后面。
 //  对外就是"会聊天的脑"：xixi_ask/xixi_hear/xixi_think 走语言层，xixi_rule/xixi_edge 直达脑核。
