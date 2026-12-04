@@ -118,6 +118,44 @@ std::string Brain::recall(const std::string& stem) const {
     return best;
 }
 
+// 故事层：从话题出发走"因果弧 → 叙事弧 → 因果弧"，产出事件序列
+//   脑核只管"发生什么"（人物/走向/事件），不管"怎么说"（语序/修饰/语气）
+std::vector<Brain::Event> Brain::story(const std::string& topic, int maxEvents) const {
+    std::vector<Event> events;
+    if (topic.empty()) return events;
+    std::unordered_set<std::string> used{topic};
+    std::string cur = topic;
+    for (int k = 0; k < maxEvents; ++k) {
+        const auto it = causal_.find(cur);
+        if (it == causal_.end()) break;
+        std::string best;
+        double bw = 0.0;
+        for (const auto& kv : it->second) {
+            if (used.count(kv.first) || kv.second < 1.5) continue;
+            double score = kv.second;
+            const auto jt = narrative_.find(kv.first);
+            if (jt != narrative_.end() && !jt->second.empty()) score += 5.0;  // 能接上叙事
+            if (score > bw) { bw = score; best = kv.first; }
+        }
+        if (best.empty()) break;
+        Event e;
+        e.subject = cur;
+        e.action = best;
+        events.push_back(e);
+        used.insert(best);
+        // 句末走叙事弧，进入下一句开头
+        const auto jt = narrative_.find(best);
+        if (jt == narrative_.end()) break;
+        std::string nxt;
+        double nb = 0.0;
+        for (const auto& kv : jt->second)
+            if (!used.count(kv.first) && kv.second > nb) { nb = kv.second; nxt = kv.first; }
+        if (nxt.empty()) break;
+        cur = nxt;
+        used.insert(cur);
+    }
+    return events;
+}
 void Brain::finalize() {
     pmi_.clear();
     const double nTok = static_cast<double>(std::max<std::uint64_t>(1, totalTokens_));

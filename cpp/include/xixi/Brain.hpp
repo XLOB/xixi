@@ -84,6 +84,14 @@ public:
                              std::unordered_map<std::string, double>>& ledger() const {
         return ledger_;
     }
+    // ---- 故事层（脑核的职责：人物 + 走向 + 事件）----
+    //   事件 = 主体｜动作｜客体（概念级，不含语序/修饰/语气）
+    struct Event {
+        std::string subject;   // 谁
+        std::string action;    // 做了什么
+        std::string object;    // 对谁（可空）
+    };
+    std::vector<Event> story(const std::string& topic, int maxEvents = 4) const;
     // 因果弧（有向时序）：向量出句用
     const std::unordered_map<std::string,
                              std::unordered_map<std::string, double>>& causal() const {

@@ -78,6 +78,9 @@ public:
     // 体裁槽（篇章层）：读体裁结构表（记叙文/小说/新闻/论文 各自的槽），按槽写
     void loadGenres(const std::string& p);
     std::string writeByGenre(const std::string& genre, const std::string& topic);
+    // 语言层：把脑核给的事件序列说成话（只负责选词/组句/体裁槽）
+    std::string renderStory(const std::vector<Brain::Event>& events,
+                           const std::vector<std::string>& slots = {}) const;
     std::vector<std::string> genreNames() const;
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----

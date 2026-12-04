@@ -1,4 +1,4 @@
-// Copyright (C) 2026 XLOB
+﻿// Copyright (C) 2026 XLOB
 // 本文件以 GPL-3.0-or-later 授权，完整条款见仓库根目录 LICENSE。
 
 // ============================================================================
@@ -166,10 +166,24 @@ std::string LanguageCenter::speak(const std::string& topic) {
 //   ② 小向量按叙事弧顺序排好
 //   ③ 拼成一个大向量（起点=首句起点，终点=末句终点）
 //   ④ 渲染大向量 = 一段话；多个大向量再拼 = 一篇（aggregate 可递归）
+// 语言层：把脑核给的事件序列说成话
+//   脑核负责"发生什么"（事件），这里只负责"怎么说"（组句/体裁槽/修饰）
+std::string LanguageCenter::renderStory(const std::vector<Brain::Event>& events,
+                                        const std::vector<std::string>& slots) const {
+    std::string out;
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        const auto& e = events[i];
+        if (e.subject.empty() || e.action.empty()) continue;
+        std::string sent = e.subject + e.action;
+        if (!e.object.empty()) sent += e.object;
+        sent += "。";
+        if (!slots.empty()) out += "〔" + slots[i % slots.size()] + "〕" + sent;
+        else out += sent;
+    }
+    return out.empty() ? "（不知道）" : out;
+}
 std::string LanguageCenter::write(const std::string& topic) {
-    const Vector paragraph = writeVector(topic);
-    if (!paragraph.valid()) return "（不知道）";
-    return vectorizer_.render(paragraph);
+    return renderStory(brain_.story(topic, 4));   // 脑核想故事，语言中枢说话
 }
 
 // 长篇的向量结构：小向量（句）→ 大向量（段）→ 可继续往上（篇）
@@ -383,20 +397,7 @@ std::vector<std::string> LanguageCenter::genreNames() const {
 std::string LanguageCenter::writeByGenre(const std::string& genre, const std::string& topic) {
     const auto it = genres_.find(genre);
     if (it == genres_.end()) return "（不知道这个体裁）";
-    std::string out;
-    std::string cur = topic;
-    for (const auto& slot : it->second) {
-        const Vector v = vectorizer_.fromStart(cur, brain_.causal(), 2, 1.5);
-        std::string s;
-        if (v.valid()) {
-            s = vectorizer_.render(v);
-            cur = v.to;                       // 话题推进（下一槽接着上一槽走）
-        } else {
-            s = cur + "。";
-        }
-        out += "〔" + slot + "〕" + s;
-    }
-    return out;
+    return renderStory(brain_.story(topic, static_cast<int>(it->second.size())), it->second);
 }
 
 std::string LanguageCenter::wordClass(const std::string& w) const {
