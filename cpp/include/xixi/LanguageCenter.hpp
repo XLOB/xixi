@@ -73,6 +73,8 @@ public:
     // 扩写（小学的"把一句话扩成一段"）：给基础句挂时间/定语/宾语具体化
     //   level 0 = 基础句；1 = 加时间状语；2 = 时间具体化；3 = 宾语具体化
     std::string expand(const std::string& topic, int level = 3);
+    // 起承转合（段落四拍）：起 → 承（推进）→ 转（换方向）→ 合（回扣）
+    std::string writeParagraph(const std::string& topic);
 
     // ---- 脑核代理（语言层往上透传，外部少依赖一层）----
     void weld(const std::string& a, const std::string& b, double w = 5.0);

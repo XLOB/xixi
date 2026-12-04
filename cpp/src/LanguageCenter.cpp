@@ -245,6 +245,67 @@ std::string LanguageCenter::expand(const std::string& topic, int level) {
     return "在风和日丽的一天，" + core;   // L2/L3：时间具体化
 }
 
+// 起承转合（段落四拍）：
+//   起 = 第一句（话题 → 谓语/宾语）
+//   承 = 沿叙事弧推进两句
+//   转 = 换一条（第二强的）叙事弧，制造转折
+//   合 = 回扣话题（首尾呼应）
+std::string LanguageCenter::writeParagraph(const std::string& topic) {
+    auto inStep = [&](const std::string& cur) -> std::string {
+        const auto it = brain_.causal().find(cur);
+        if (it == brain_.causal().end()) return {};
+        const auto& nar = brain_.narrative();
+        std::string best;
+        double bs = 0.0;
+        for (const auto& kv : it->second) {
+            if (kv.second < 1.5) continue;
+            double s = kv.second;
+            const auto jt = nar.find(kv.first);
+            if (jt != nar.end() && !jt->second.empty()) s += 5.0;
+            if (s > bs) { bs = s; best = kv.first; }
+        }
+        return best;
+    };
+    auto narList = [&](const std::string& node) {
+        std::vector<std::pair<std::string, double>> v;
+        const auto it = brain_.narrative().find(node);
+        if (it != brain_.narrative().end())
+            for (const auto& kv : it->second) v.emplace_back(kv.first, kv.second);
+        std::sort(v.begin(), v.end(),
+                  [](const auto& a, const auto& b) { return a.second > b.second; });
+        return v;
+    };
+
+    const std::string first = inStep(topic);
+    if (first.empty()) return "（不知道）";
+
+    std::string out = "起：" + topic + first + "。";
+    std::string cur = first;
+
+    // 承：推进两句
+    for (int i = 0; i < 2; ++i) {
+        const auto v = narList(cur);
+        if (v.empty()) break;
+        const std::string nxt = v[0].first;
+        const std::string b = inStep(nxt);
+        if (b.empty()) break;
+        out += "承：" + nxt + b + "。";
+        cur = b;
+    }
+
+    // 转：换第二强的叙事弧（另一个方向）
+    const auto v = narList(cur);
+    if (v.size() >= 2) {
+        const std::string nxt = v[1].first;
+        const std::string b = inStep(nxt);
+        if (!b.empty()) out += "转：" + nxt + b + "。";
+    }
+
+    // 合：回扣话题
+    out += "合：所以说，" + topic + first + "。";
+    return out;
+}
+
 std::string LanguageCenter::wordClass(const std::string& w) const {
     if (adj_.count(w)) return "形容词";
     if (verb_.count(w)) return "动词";
